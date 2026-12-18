@@ -1,0 +1,77 @@
+name: Build Throne Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Throne Android Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Prepare signing keystore
+        env:
+          EXISTING_KS: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          EXISTING_STORE_PASS: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          EXISTING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          EXISTING_KEY_PASS: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$EXISTING_KS" ]; then
+            echo "SIGNING_KEYSTORE_B64=$EXISTING_KS" >> "$GITHUB_ENV"
+            echo "SIGNING_STORE_PASSWORD=$EXISTING_STORE_PASS" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_ALIAS=$EXISTING_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_PASSWORD=$EXISTING_KEY_PASS" >> "$GITHUB_ENV"
+          else
+            KS="$RUNNER_TEMP/auto-release.keystore"
+            keytool -genkeypair -v -keystore "$KS" -storetype PKCS12               -alias throne -keyalg RSA -keysize 2048 -validity 10000               -storepass thronepass -keypass thronepass               -dname "CN=Throne, OU=Android, O=Throne, L=Net, ST=Net, C=US"
+            KS_B64=$(base64 -w 0 "$KS")
+            rm -f "$KS"
+            echo "SIGNING_KEYSTORE_B64=$KS_B64" >> "$GITHUB_ENV"
+            echo "SIGNING_STORE_PASSWORD=thronepass" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_ALIAS=throne" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_PASSWORD=thronepass" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Signed Release APK
+        uses: ./.github/actions/android-build
+        with:
+          tasks: app:assembleOssRelease
+          channel: stable
+          build-number: "999"
+          sign: "true"
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          find app/build/outputs/apk/oss/release -name "*.apk" -exec cp {} dist/ \;
+          ls -lh dist/
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThroneForAndroid-b${{ github.run_number }}
+          path: dist/*.apk
+          retention-days: 30
+
+      - name: Publish direct APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="throne-android-b${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/*.apk \
+            --title "Throne for Android - Build #${GITHUB_RUN_NUMBER}" \
+            --notes "Signed release APK built automatically via GitHub Actions."
