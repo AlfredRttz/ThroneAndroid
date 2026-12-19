@@ -58,6 +58,26 @@
             app:jsonAllowEmpty="true"
             app:key="streamSetting.finalmask"
             app:title="@string/xray_finalmask" />
+        <moe.matsuri.nb4a.ui.SimpleMenuPreference
+            app:icon="@drawable/ic_baseline_tune_24"
+            app:key="streamSetting.sockopt.dialMode"
+            app:title="@string/xray_dial_mode"
+            app:entries="@array/xray_dial_mode_entry"
+            app:entryValues="@array/xray_dial_mode_value"
+            app:defaultValue=""
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_format_align_left_24"
+            app:key="streamSetting.sockopt.dialModeCustom"
+            app:title="@string/xray_dial_mode_custom"
+            app:dialogMessage="@string/xray_dial_mode_custom_hint"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:icon="@drawable/ic_baseline_timelapse_24"
+            app:key="streamSetting.sockopt.tcpUserTimeout"
+            app:title="@string/xray_tcp_user_timeout"
+            app:dialogMessage="@string/xray_tcp_user_timeout_hint"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
     <PreferenceCategory

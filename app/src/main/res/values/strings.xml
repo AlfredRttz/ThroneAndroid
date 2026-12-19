@@ -3716,4 +3716,9 @@
     <string name="validation_xray_clash_ech_config">Add the server\'s base64 ECH config here: Xray cannot look it up the way mihomo does.</string>
     <string name="validation_xray_xhttp_mux">Most Xray servers refuse TCP sent through Multiplex over XHTTP, which pools connections itself.</string>
     <string name="xray_allow_insecure_sum">Skip the certificate check; a pinned certificate or name still applies.</string>
+    <string name="xray_dial_mode" translatable="false">dialMode</string>
+    <string name="xray_dial_mode_custom">Custom dialMode</string>
+    <string name="xray_dial_mode_custom_hint">e.g. Decoy222.auto.chatgpt.com, oob.0, oob.0,0, ttl.10</string>
+    <string name="xray_tcp_user_timeout" translatable="false">tcpUserTimeout</string>
+    <string name="xray_tcp_user_timeout_hint">TCP user timeout in milliseconds (e.g. 4000). Leave empty for default.</string>
 </resources>

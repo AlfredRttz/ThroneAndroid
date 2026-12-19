@@ -918,4 +918,20 @@
         <item>HANDSHAKE_STANDARD</item>
         <item>HANDSHAKE_NO_WAIT</item>
     </string-array>
+    <string-array name="xray_dial_mode_entry">
+        <item>@string/tri_state_default</item>
+        <item>Decoy222.auto.chatgpt.com</item>
+        <item>oob.0</item>
+        <item>oob.0,0</item>
+        <item>ttl.10</item>
+        <item>@string/mux_state_custom</item>
+    </string-array>
+    <string-array name="xray_dial_mode_value" translatable="false">
+        <item></item>
+        <item>Decoy222.auto.chatgpt.com</item>
+        <item>oob.0</item>
+        <item>oob.0,0</item>
+        <item>ttl.10</item>
+        <item>__custom__</item>
+    </string-array>
 </resources>

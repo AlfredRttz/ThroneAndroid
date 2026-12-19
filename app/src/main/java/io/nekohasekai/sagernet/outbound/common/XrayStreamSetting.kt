@@ -2228,6 +2228,32 @@ class XrayStreamSetting {
     @JvmField var finalmask: JsonObject = JsonObject()
     /** Kept as written, minus dialerProxy and domainStrategy. */
     @JvmField var sockopt: JsonObject = JsonObject()
+
+    fun getDialMode(): String {
+        val v = xrayKeysNamed(sockopt, "dialMode").lastOrNull()?.let { sockopt[it] }
+        return (v as? String)?.trim().orEmpty()
+    }
+
+    fun setDialMode(value: String) {
+        xrayRemoveNamed(sockopt, "dialMode")
+        val trimmed = value.trim()
+        if (trimmed.isNotEmpty()) sockopt["dialMode"] = trimmed
+    }
+
+    fun getTcpUserTimeout(): Int {
+        val v = xrayKeysNamed(sockopt, "tcpUserTimeout").lastOrNull()?.let { sockopt[it] }
+        return when (v) {
+            is Long -> v.toInt().coerceAtLeast(0)
+            is Int -> v.coerceAtLeast(0)
+            is Double -> v.toInt().coerceAtLeast(0)
+            else -> 0
+        }
+    }
+
+    fun setTcpUserTimeout(value: Int) {
+        xrayRemoveNamed(sockopt, "tcpUserTimeout")
+        if (value > 0) sockopt["tcpUserTimeout"] = value
+    }
     @JvmField var tls: XrayTls = XrayTls()
     @JvmField var reality: XrayReality = XrayReality()
     @JvmField var xhttp: XrayXhttp = XrayXhttp()
@@ -2261,6 +2287,10 @@ class XrayStreamSetting {
             }
         }
         upgradeXrayFinalmask(finalmask)
+        if (q.has("dialMode")) setDialMode(QtStrings.trimmed(q.valueFully("dialMode")))
+        if (q.has("tcpUserTimeout")) {
+            QtStrings.trimmed(q.valueFully("tcpUserTimeout")).toIntOrNull()?.takeIf { it > 0 }?.let { setTcpUserTimeout(it) }
+        }
         val type = QtStrings.trimmed(q.valueFully("type"))
         if (type.isNotEmpty()) network = normalizeXrayNetwork(type)
         if (network !in xrayNetworks) {
@@ -2398,6 +2428,8 @@ class XrayStreamSetting {
         if (network.isNotEmpty()) q.add("type" to if (network == "raw") "tcp" else network)
         val shared = xrayShareFinalmask(finalmask)
         if (shared.isNotEmpty()) q.add("fm" to shared.toCompact())
+        getDialMode().let { if (it.isNotEmpty()) q.add("dialMode" to it) }
+        getTcpUserTimeout().let { if (it > 0) q.add("tcpUserTimeout" to it.toString()) }
         val header = rawSettings.obj("header")
         if (network == "raw" && header.string("type") == "http") {
             q.add("headerType" to "http")

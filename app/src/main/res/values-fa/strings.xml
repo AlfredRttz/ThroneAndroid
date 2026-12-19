@@ -3547,4 +3547,7 @@
     <string name="validation_xray_clash_ech_config">پیکربندی ECH سرور را به‌صورت base64 اینجا اضافه کنید: Xray نمی‌تواند مانند mihomo آن را پیدا کند.</string>
     <string name="validation_xray_xhttp_mux">بیشتر سرورهای Xray ترافیک TCP فرستاده‌شده از طریق چندگانه‌سازی روی XHTTP را رد می‌کنند؛ XHTTP خودش اتصال‌ها را تجمیع می‌کند.</string>
     <string name="xray_allow_insecure_sum">بررسی گواهی را رد می‌کند؛ گواهی یا نام پین‌شده همچنان اعمال می‌شود.</string>
+    <string name="xray_dial_mode_custom">مقدار دلخواه dialMode</string>
+    <string name="xray_dial_mode_custom_hint">مثلاً Decoy222.auto.chatgpt.com یا oob.0 یا oob.0,0 یا ttl.10</string>
+    <string name="xray_tcp_user_timeout_hint">تایم‌اوت TCP بر حسب میلی‌ثانیه (مثلاً 4000). برای پیش‌فرض خالی بگذارید.</string>
 </resources>

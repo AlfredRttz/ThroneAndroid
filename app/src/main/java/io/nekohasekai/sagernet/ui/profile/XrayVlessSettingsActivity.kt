@@ -129,9 +129,23 @@ class XrayVlessSettingsActivity : BindingSettingsActivity<XrayVless>() {
             if (property.get(streamSetting.kcp) == XrayKcp.DEFAULTS[name]) store.putString("$STREAM.kcp.$name", "")
         }
         xdnsResolverList.write(streamSetting.xdnsResolvers.ipListId)
+        val dm = streamSetting.getDialMode()
+        if (dm.isEmpty() || dm in DIAL_MODE_PRESETS) {
+            store.putString(SOCKOPT_DIAL_MODE, dm)
+            store.putString(SOCKOPT_DIAL_MODE_CUSTOM, "")
+        } else {
+            store.putString(SOCKOPT_DIAL_MODE, DIAL_MODE_CUSTOM_SENTINEL)
+            store.putString(SOCKOPT_DIAL_MODE_CUSTOM, dm)
+        }
+        val tut = streamSetting.getTcpUserTimeout()
+        store.putString(SOCKOPT_TCP_USER_TIMEOUT, if (tut > 0) tut.toString() else "")
     }
 
     override fun XrayVless.readUnboundFromCache() {
+        val dmChoice = cached(SOCKOPT_DIAL_MODE)
+        val dmValue = if (dmChoice == DIAL_MODE_CUSTOM_SENTINEL) cached(SOCKOPT_DIAL_MODE_CUSTOM) else dmChoice
+        streamSetting.setDialMode(dmValue)
+        streamSetting.setTcpUserTimeout(cached(SOCKOPT_TCP_USER_TIMEOUT).toIntOrNull() ?: 0)
         // saveXrayKCP: an empty row is Xray's default
         for ((name, property) in XrayKcp.VALUES) {
             if (cached("$STREAM.kcp.$name").isEmpty()) property.set(streamSetting.kcp, XrayKcp.DEFAULTS.getValue(name))
@@ -186,7 +200,11 @@ class XrayVlessSettingsActivity : BindingSettingsActivity<XrayVless>() {
         numberInput(
             "$STREAM.ws.ed", "$STREAM.ws.heartbeatPeriod", "$STREAM.httpupgrade.ed",
             "$STREAM.xhttp.scMaxBufferedPosts", "$STREAM.xhttp.hKeepAlivePeriod",
+            SOCKOPT_TCP_USER_TIMEOUT,
         )
+        onMenu(SOCKOPT_DIAL_MODE) { selected ->
+            setVisible(selected == DIAL_MODE_CUSTOM_SENTINEL, SOCKOPT_DIAL_MODE_CUSTOM)
+        }
         multilineInput(
             "$STREAM.ws.headers", "$STREAM.httpupgrade.headers", "$STREAM.xhttp.headers", "$STREAM.tls.alpn",
         )
@@ -391,6 +409,16 @@ class XrayVlessSettingsActivity : BindingSettingsActivity<XrayVless>() {
         private const val S3_BUCKET = "$STREAM.xdrive.s3Bucket"
         private const val S3_PATH_STYLE = "$STREAM.xdrive.s3PathStyle"
         private const val FINALMASK = "$STREAM.finalmask"
+        private const val SOCKOPT_DIAL_MODE = "$STREAM.sockopt.dialMode"
+        private const val SOCKOPT_DIAL_MODE_CUSTOM = "$STREAM.sockopt.dialModeCustom"
+        private const val SOCKOPT_TCP_USER_TIMEOUT = "$STREAM.sockopt.tcpUserTimeout"
+        private const val DIAL_MODE_CUSTOM_SENTINEL = "__custom__"
+        private val DIAL_MODE_PRESETS = setOf(
+            "Decoy222.auto.chatgpt.com",
+            "oob.0",
+            "oob.0,0",
+            "ttl.10",
+        )
         private const val XDNS_RESOLVERS = "$STREAM.xdnsResolvers"
         private const val XDNS_RESOLVER_LIST = "$STREAM.xdnsResolverList"
 
