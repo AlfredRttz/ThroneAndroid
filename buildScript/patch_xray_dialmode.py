@@ -190,18 +190,6 @@ func (d *DefaultSystemDialer) Dial(ctx context.Context, src net.Address, dest ne
 		dialOpts = opts
 	}
 
-	if dialOpts != nil && dialOpts.fakeSni != nil && dialOpts.fakeSni.DNS() && dest.Network == net.Network_TCP {
-		name := dialOpts.fakeSni.EmbedName()
-		if ip, err := decoyAddress(ctx, d.dns, name, dest.Address); err == nil {
-			errors.LogInfo(ctx, "Decoy222 dns: dialing ", ip, ", an address of ", name, ", in place of ", dest.Address)
-			dest.Address = net.IPAddress(ip)
-		} else if dialOpts.fakeSni.Strict() {
-			return nil, errors.New("Decoy222 dns: no address for ", name).Base(err)
-		} else {
-			errors.LogWarning(ctx, "Decoy222 dns: no address for ", name, ", dialing ", dest.Address, ": ", err)
-		}
-	}
-
 	conn, err := d.DialInitial(ctx, src, dest, sockopt)
 	if err != nil {
 		return conn, err
@@ -292,50 +280,6 @@ def main():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
     shutil.rmtree(mirage_dir)
-
-    # Adapt dialmode_dns.go to throneproj/xray-core's features/dns package (no app/dns/types)
-    with open(os.path.join(xray_dir, "transport", "internet", "dialmode_dns.go"), "w", encoding="utf-8") as f:
-        f.write(r'''package internet
-
-import (
-	"context"
-	gonet "net"
-	"time"
-
-	"github.com/xtls/xray-core/common/dice"
-	"github.com/xtls/xray-core/common/errors"
-	"github.com/xtls/xray-core/common/net"
-	"github.com/xtls/xray-core/features/dns"
-)
-
-func decoyAddress(ctx context.Context, client dns.Client, name string, configured net.Address) (net.IP, error) {
-	v6 := configured.Family().IsIPv6()
-	var ips []net.IP
-	var err error
-	if client != nil {
-		ips, _, err = client.LookupIP(name, dns.IPOption{IPv4Enable: !v6, IPv6Enable: v6})
-	}
-	if len(ips) == 0 {
-		ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-		defer cancel()
-		network := "ip4"
-		if v6 {
-			network = "ip6"
-		}
-		var sys []gonet.IP
-		if sys, err = gonet.DefaultResolver.LookupIP(ctx, network, name); err == nil {
-			ips = sys
-		}
-	}
-	if len(ips) == 0 {
-		if err == nil {
-			err = errors.New("empty answer")
-		}
-		return nil, err
-	}
-	return ips[dice.Roll(len(ips))], nil
-}
-''')
 
     # Write protobuf-safe dialMode carrier helper (survives proto.Marshal / proto.Unmarshal / proto.Clone)
     with open(os.path.join(xray_dir, "transport", "internet", "dialmode_proto.go"), "w", encoding="utf-8") as f:
