@@ -309,6 +309,10 @@ private const val XRAY_TCP_KEEPALIVE_INTERVAL_S = 30L
 
 private fun xrayTcpKeepAliveIn(streams: List<XrayNode>) {
     xrayEditLive(streams, "sockopt", true) { sockopts ->
+        // Disable Nagle's algorithm by default for lower latency (instant small-packet/handshake send).
+        if (xrayLast(sockopts, "tcpNoDelay", false).first == null) {
+            sockopts.last().obj["tcpNoDelay"] = true
+        }
         if (xrayLast(sockopts, "tcpKeepAliveIdle", false).first != null) return@xrayEditLive
         if (xrayLast(sockopts, "tcpKeepAliveInterval", false).first != null) return@xrayEditLive
         sockopts.last().obj["tcpKeepAliveIdle"] = XRAY_TCP_KEEPALIVE_IDLE_S
