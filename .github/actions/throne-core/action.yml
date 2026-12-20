@@ -71,6 +71,13 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: python3 "$GITHUB_WORKSPACE/buildScript/patch_xray_dialmode.py" "$THRONE_DIR"
+    - name: Strip unused protocol build tags (keep OpenVPN, WireGuard, QUIC, uTLS, gVisor, Clash API)
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sed -i 's/^TAGS=".*"/TAGS="with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api,with_openvpn,badlinkname,tfogo_checklinkname0"/' "$THRONE_DIR/script/build_android.sh"
+        grep '^TAGS=' "$THRONE_DIR/script/build_android.sh"
     - name: Build ThroneCore AAR
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
