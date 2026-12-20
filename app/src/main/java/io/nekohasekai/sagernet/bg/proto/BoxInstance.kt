@@ -152,11 +152,10 @@ internal fun CoreConfig.toStartOptions(autoSelector: AutoSelectorBuild? = null):
     xrayConfig = this@toStartOptions.xrayConfig ?: ""
     xrayOutboundDNSStrategy = xrayDnsStrategy
     this@toStartOptions.xrayFullConfigs.forEach(::addXrayFullConfig)
-    // mainwindow_profile_lifecycle.cpp:231-239: the idle window must outlast the probe interval, or the sidecar
-    // restarts every round; full configs stay resident (0).
+    // Keep Xray core resident and never shut it down on idle so connected configs stay alive persistently.
     if (autoSelector != null && (needXray || this@toStartOptions.xrayFullConfigs.isNotEmpty())) {
-        xrayLazyStart = true
-        xrayIdleSeconds = maxOf(120, autoSelector.intervalSec * 2)
+        xrayLazyStart = false
+        xrayIdleSeconds = 0
         xrayFullIdleSeconds = 0
     }
 }

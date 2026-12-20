@@ -35,6 +35,77 @@ DECOY_FILES = [
     "transport/internet/dialmode_ttl_windows.go",
 ]
 
+DIALMODE_PROTO_GO = r'''package internet
+
+import (
+	"google.golang.org/protobuf/encoding/protowire"
+)
+
+// Field 199 avoids colliding with any upstream SocketConfig protobuf field number.
+// Storing dialMode in unknownFields lets it survive proto.Marshal / proto.Unmarshal / proto.Clone
+// without modifying the generated raw descriptor bytes.
+const dialModeProtoFieldNumber protowire.Number = 199
+
+func (x *SocketConfig) SetDialMode(mode string) {
+	if x == nil {
+		return
+	}
+	x.DialMode = mode
+	if mode == "" {
+		return
+	}
+	var buf []byte
+	for b := x.unknownFields; len(b) > 0; {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			break
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b[n:])
+		if m < 0 {
+			break
+		}
+		if num != dialModeProtoFieldNumber {
+			buf = append(buf, b[:n+m]...)
+		}
+		b = b[n+m:]
+	}
+	buf = protowire.AppendTag(buf, dialModeProtoFieldNumber, protowire.BytesType)
+	buf = protowire.AppendString(buf, mode)
+	x.unknownFields = buf
+}
+
+func (x *SocketConfig) WithDialMode(mode string) *SocketConfig {
+	x.SetDialMode(mode)
+	return x
+}
+
+func (x *SocketConfig) readDialModeFromUnknown() string {
+	if x == nil || len(x.unknownFields) == 0 {
+		return ""
+	}
+	for b := x.unknownFields; len(b) > 0; {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return ""
+		}
+		b = b[n:]
+		if num == dialModeProtoFieldNumber && typ == protowire.BytesType {
+			s, m := protowire.ConsumeString(b)
+			if m < 0 {
+				return ""
+			}
+			return s
+		}
+		m := protowire.ConsumeFieldValue(num, typ, b)
+		if m < 0 {
+			return ""
+		}
+		b = b[m:]
+	}
+	return ""
+}
+'''
+
 TLS_EMBED_DECOY_GO = r'''
 // decoyHello is a ClientHello of fingerprint id for name, shorter than below, preferably
 // one with name early enough to be in the first packet.
@@ -266,6 +337,10 @@ func decoyAddress(ctx context.Context, client dns.Client, name string, configure
 }
 ''')
 
+    # Write protobuf-safe dialMode carrier helper (survives proto.Marshal / proto.Unmarshal / proto.Clone)
+    with open(os.path.join(xray_dir, "transport", "internet", "dialmode_proto.go"), "w", encoding="utf-8") as f:
+        f.write(DIALMODE_PROTO_GO)
+
     # 2. infra/conf/transport_sockopt.go
     sockopt_go = os.path.join(xray_dir, "infra", "conf", "transport_sockopt.go")
     with open(sockopt_go, "r", encoding="utf-8") as f:
@@ -276,11 +351,37 @@ func decoyAddress(ctx context.Context, client dns.Client, name string, configure
         '\tTCPUserTimeout        int32                  `json:"tcpUserTimeout"`\n\tDialMode              string                 `json:"dialMode"`\n',
         1,
     )
+    anchor = '\t\tTcpUserTimeout:       c.TCPUserTimeout,\n'
+    assert anchor in s, "TcpUserTimeout assignment not found in transport_sockopt.go"
     s = s.replace(
-        '\t\tTcpUserTimeout:       c.TCPUserTimeout,\n',
+        anchor,
         '\t\tTcpUserTimeout:       c.TCPUserTimeout,\n\t\tDialMode:             c.DialMode,\n',
         1,
     )
+    # Wrap the SocketConfig return in Build() so WithDialMode encodes dialMode into protobuf unknownFields.
+    ret_idx = s.rfind('return &internet.SocketConfig{', 0, s.index('DialMode:             c.DialMode'))
+    if ret_idx >= 0:
+        brace_start = s.index('{', ret_idx)
+        depth = 0
+        end_idx = -1
+        for i in range(brace_start, len(s)):
+            if s[i] == '{':
+                depth += 1
+            elif s[i] == '}':
+                depth -= 1
+                if depth == 0:
+                    end_idx = i
+                    break
+        assert end_idx > brace_start, "Could not find closing brace of SocketConfig literal in transport_sockopt.go"
+        s = (
+            s[:ret_idx]
+            + 'return (&internet.SocketConfig{'
+            + s[brace_start + 1 : end_idx + 1]
+            + ').WithDialMode(c.DialMode)'
+            + s[end_idx + 1 :]
+        )
+    else:
+        raise RuntimeError("Could not locate return &internet.SocketConfig{ in transport_sockopt.go")
     with open(sockopt_go, "w", encoding="utf-8") as f:
         f.write(s)
 
@@ -299,7 +400,7 @@ func decoyAddress(ctx context.Context, client dns.Client, name string, configure
     assert getter_anchor in s, "GetTcpUserTimeout getter not found in config.pb.go"
     s = s.replace(
         getter_anchor,
-        'func (x *SocketConfig) GetDialMode() string {\n\tif x != nil {\n\t\treturn x.DialMode\n\t}\n\treturn ""\n}\n\n' + getter_anchor,
+        'func (x *SocketConfig) GetDialMode() string {\n\tif x != nil {\n\t\tif x.DialMode != "" {\n\t\t\treturn x.DialMode\n\t\t}\n\t\treturn x.readDialModeFromUnknown()\n\t}\n\treturn ""\n}\n\n' + getter_anchor,
         1,
     )
     with open(pb_go, "w", encoding="utf-8") as f:

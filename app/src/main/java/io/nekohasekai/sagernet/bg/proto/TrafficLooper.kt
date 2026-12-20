@@ -255,7 +255,9 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
             }
             Widgets.pushSpeed(app, snapshot.speed.txRateProxy, snapshot.speed.rxRateProxy)
 
-            delay(delayMs)
+            val uiListening = data.binder.hasCallback(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND)
+            val speedNotif = data.notification?.listenPostSpeed == true
+            delay(if (uiListening || speedNotif) delayMs else 3000L)
         }
     }
 }

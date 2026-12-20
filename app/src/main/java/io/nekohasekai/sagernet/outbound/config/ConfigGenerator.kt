@@ -1679,6 +1679,18 @@ class ConfigGenerator @JvmOverloads constructor(
             "loglevel" to settings.xrayLogLevel,
             "access" to if (settings.xrayLogLevel == "info") "" else "none",
         )
+        // Persistent low-RAM policy: prevent 300s idle disconnects and shrink per-connection Go buffers (64 KB vs 512 KB).
+        state.xrayConfig["policy"] = jsonObjectOf(
+            "levels" to jsonObjectOf(
+                "0" to jsonObjectOf(
+                    "handshake" to 12,
+                    "connIdle" to 86400,
+                    "uplinkOnly" to 10,
+                    "downlinkOnly" to 15,
+                    "bufferSize" to 64,
+                )
+            )
+        )
         state.xrayConfig["inbounds"] = inbounds
         state.xrayConfig["outbounds"] = state.xrayOutbounds
         state.xrayConfig["routing"] = jsonObjectOf("domainStrategy" to "AsIs", "rules" to routeRules)

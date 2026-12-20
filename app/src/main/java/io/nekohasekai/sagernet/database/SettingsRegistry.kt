@@ -381,8 +381,8 @@ object SettingsRegistry {
     // ------------------------------------------------------------------------------------------------ core
 
     /** Android "warn" (decision D9; desktop "info"). */
-    @JvmField val LOG_LEVEL = oneOf("log_level", "warn", LOG_LEVELS)
-    @JvmField val XRAY_LOG_LEVEL = oneOf("xray_log_level", "warning", XRAY_LOG_LEVELS)
+    @JvmField val LOG_LEVEL = oneOf("log_level", "error", LOG_LEVELS)
+    @JvmField val XRAY_LOG_LEVEL = oneOf("xray_log_level", "error", XRAY_LOG_LEVELS)
     @JvmField val ENABLE_STATS = bool("enable_stats", true)
     /**
      * The live traffic graph (SettingsRepo.h traffic_graph_*): hidden line keys ("proxy", "direct", the desktop's
