@@ -13,6 +13,7 @@ SNIMIRAGE_REV = "6f1785b05f4a53d96c8c3fb3c9a68b2d3072d83a"
 SNIMIRAGE_BRANCH = "Decoy222"
 
 DECOY_FILES = [
+    "transport/internet/decoy/conn.go",
     "transport/internet/decoy/conn_linux.go",
     "transport/internet/decoy/conn_other.go",
     "transport/internet/decoy/decoy.go",
@@ -24,7 +25,6 @@ DECOY_FILES = [
     "transport/internet/dialmode_ack_other.go",
     "transport/internet/dialmode_ack_windows.go",
     "transport/internet/dialmode_conn.go",
-    "transport/internet/dialmode_dns.go",
     "transport/internet/dialmode_embed.go",
     "transport/internet/dialmode_oob_unix.go",
     "transport/internet/dialmode_oob_windows.go",
