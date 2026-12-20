@@ -76,6 +76,22 @@ runs:
       shell: bash
       working-directory: ${{ env.THRONE_DIR }}
       run: DEST="$GITHUB_WORKSPACE/app/libs" bash script/build_android.sh
+    - name: Strip debug info from ThroneCore native libraries
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+        if [ -x "$STRIP" ] && [ -f app/libs/ThroneCore.aar ]; then
+          TMP_AAR="$RUNNER_TEMP/throne-aar-strip"
+          rm -rf "$TMP_AAR" && mkdir -p "$TMP_AAR"
+          unzip -q app/libs/ThroneCore.aar -d "$TMP_AAR"
+          find "$TMP_AAR/jni" -name "*.so" -exec "$STRIP" --strip-debug {} +
+          rm -f app/libs/ThroneCore.aar
+          (cd "$TMP_AAR" && zip -q -r "$GITHUB_WORKSPACE/app/libs/ThroneCore.aar" .)
+          rm -rf "$TMP_AAR"
+          ls -lh app/libs/ThroneCore.aar
+        fi
     # Same registries as the AAR: the Android TAGS of script/build_android.sh (cf. script/gen_schema.sh). with_purego and
     # CGO_ENABLED=0 only keep cronet-go from linking its static library; option registration does not depend on them.
     - name: Generate sing-box schema

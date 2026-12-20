@@ -16,6 +16,9 @@ val generateRootLicenseAsset by tasks.registering(Copy::class) {
 }
 
 android {
+    defaultConfig {
+        resourceConfigurations += listOf("en", "fa", "ru", "zh-rCN")
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
     }
@@ -38,6 +41,15 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+        }
+        resources {
+            excludes += listOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "/META-INF/LICENSE*",
+                "/META-INF/NOTICE*",
+                "/META-INF/DEPENDENCIES",
+                "/DebugProbesKt.bin",
+            )
         }
     }
     androidResources {
