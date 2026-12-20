@@ -4,9 +4,6 @@
         android:id="@+id/action_go_to_running"
         android:title="@string/go_to_running_profile" />
     <item
-        android:id="@+id/action_live_graphs"
-        android:title="@string/live_graphs" />
-    <item
         android:id="@+id/action_test_speed_current"
         android:title="@string/profiles_test_speed_current" />
     <item

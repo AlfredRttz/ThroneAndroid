@@ -615,6 +615,8 @@ class OpenVpn : Outbound("openvpn") {
     @JvmField var network: String = ""
     @JvmField var username: String = ""
     @JvmField var password: String = ""
+    /** Throne-only flag set when the imported .ovpn contains auth-user-pass; never sent to the core. */
+    @JvmField var require_auth_user_pass: Boolean = false
     @JvmField var static_challenge: String = ""
     @JvmField var static_challenge_echo: Boolean = false
     @JvmField var mtu: Int = 0
@@ -751,6 +753,7 @@ class OpenVpn : Outbound("openvpn") {
         if (obj.contains("topology")) topology = QtStrings.trimmed(obj.string("topology"))
         if (obj.contains("username")) username = obj.string("username")
         if (obj.contains("password")) password = obj.string("password")
+        if (obj.contains("require_auth_user_pass")) require_auth_user_pass = obj.bool("require_auth_user_pass")
         if (obj.contains("auth_retry")) auth_retry = QtStrings.trimmed(obj.string("auth_retry"))
         if (obj.contains("static_challenge")) static_challenge = obj.string("static_challenge")
         if (obj.contains("static_challenge_echo")) static_challenge_echo = obj.bool("static_challenge_echo")
@@ -860,6 +863,7 @@ class OpenVpn : Outbound("openvpn") {
         if (topology.isNotEmpty()) obj["topology"] = topology
         if (username.isNotEmpty()) obj["username"] = username
         if (password.isNotEmpty()) obj["password"] = password
+        if (require_auth_user_pass) obj["require_auth_user_pass"] = true
         if (auth_retry.isNotEmpty()) obj["auth_retry"] = auth_retry
         if (static_challenge.isNotEmpty()) obj["static_challenge"] = static_challenge
         if (static_challenge_echo) obj["static_challenge_echo"] = true
@@ -990,15 +994,17 @@ class OpenVpn : Outbound("openvpn") {
         if (redirect_gateway_flags.isNotEmpty()) obj["redirect_gateway_flags"] = JsonValues.stringArray(redirect_gateway_flags)
         if (redirect_private) obj["redirect_private"] = true
         if (block_ipv6) obj["block_ipv6"] = true
-        if (ping_interval.isNotEmpty()) obj["ping_interval"] = ping_interval
+        // Mobile-stable keepalive defaults when the .ovpn omits them, preventing frequent disconnect/reconnect flaps.
+        obj["ping_interval"] = ping_interval.ifEmpty { "15s" }
         if (ping_restart.isNotEmpty()) obj["ping_restart"] = ping_restart
+        else if (!ping_restart_disabled) obj["ping_restart"] = "120s"
         if (ping_restart_disabled) obj["ping_restart_disabled"] = true
         if (renegotiate_interval.isNotEmpty()) obj["renegotiate_interval"] = renegotiate_interval
         if (renegotiate_disabled) obj["renegotiate_disabled"] = true
         if (renegotiate_bytes > 0) obj["renegotiate_bytes"] = renegotiate_bytes
         if (renegotiate_packets > 0) obj["renegotiate_packets"] = renegotiate_packets
-        if (tls_timeout.isNotEmpty()) obj["tls_timeout"] = tls_timeout
-        if (handshake_window.isNotEmpty()) obj["handshake_window"] = handshake_window
+        obj["tls_timeout"] = tls_timeout.ifEmpty { "10s" }
+        obj["handshake_window"] = handshake_window.ifEmpty { "120s" }
         if (explicit_exit_notify > 0) obj["explicit_exit_notify"] = explicit_exit_notify
         // No `system` on Android: the app cannot open a system TUN, so the core runs the endpoint on its userspace stack.
         if (interface_name.isNotEmpty()) obj["name"] = interface_name
@@ -1231,6 +1237,7 @@ class OpenVpn : Outbound("openvpn") {
                         static_key = ArrayList(item.inlineBody)
                     }
                     "auth-user-pass" -> {
+                        require_auth_user_pass = true
                         if (item.inlineBody.isNotEmpty()) username = item.inlineBody[0]
                         if (item.inlineBody.size > 1) password = item.inlineBody[1]
                     }
@@ -1311,6 +1318,7 @@ class OpenVpn : Outbound("openvpn") {
                 continue
             }
             if (key == "auth-user-pass") {
+                require_auth_user_pass = true
                 if (value.isNotEmpty() && value != "[inline]") {
                     notes.add(vtr(R.string.validation_ovpn_note_credentials_file, value))
                 }

@@ -9,11 +9,14 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.os.RemoteException
+import android.text.InputType
 import android.view.FocusFinder
 import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
 import androidx.activity.addCallback
 import androidx.annotation.IdRes
 import androidx.appcompat.widget.PopupMenu
@@ -48,6 +51,7 @@ import io.nekohasekai.sagernet.ktx.launchCustomTab
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.database.SettingsMapper
 import io.nekohasekai.sagernet.outbound.`import`.ProfileImport
+import io.nekohasekai.sagernet.outbound.types.OpenVpn
 import io.nekohasekai.sagernet.ui.profiles.ProfileTests
 import io.nekohasekai.sagernet.ui.route.RouteImports
 import io.nekohasekai.sagernet.ui.settings.DnsSettingsFragment
@@ -429,7 +433,6 @@ class MainActivity : ThemedActivity(),
             R.id.nav_traffic -> displayFragment(DashboardFragment())
             R.id.nav_backup -> displayFragment(BackupHostFragment())
             R.id.nav_logcat -> displayFragment(LogcatFragment())
-            R.id.nav_live_graphs -> displayFragment(LiveGraphsFragment())
             R.id.nav_faq -> {
                 launchCustomTab("https://throneproj.github.io")
                 return false
@@ -530,7 +533,6 @@ class MainActivity : ThemedActivity(),
             when (item.itemId) {
                 R.id.action_go_to_running -> (supportFragmentManager.findFragmentById(R.id.fragment_holder)
                     as? ConfigurationFragment)?.showRunningProfile()
-                R.id.action_live_graphs -> displayFragmentWithId(R.id.nav_live_graphs)
                 R.id.action_test_speed_current -> {
                     if (!TestSessionClient.startCurrent(TestSpec.KIND_SPEED)) {
                         snackbar(R.string.profiles_test_busy).show()
@@ -592,13 +594,68 @@ class MainActivity : ThemedActivity(),
 
     /** Wi-Fi rules of the routing profile the selected profile starts with ask for location access once before a start from here. */
     private fun startFromUi() {
+        lifecycleScope.launch {
+            val profile = withContext(Dispatchers.IO) { ProfileManager.getProfile(DataStore.selectedProxy) }
+            val ovpn = profile?.outbound as? OpenVpn
+            if (profile != null && ovpn != null && ovpn.require_auth_user_pass &&
+                (ovpn.username.isBlank() || ovpn.password.isBlank())
+            ) {
+                promptOpenVpnCredentials(profile.id, ovpn) { continueStartFromUi(profile.groupId) }
+            } else {
+                continueStartFromUi(profile?.groupId ?: -1L)
+            }
+        }
+    }
+
+    private fun promptOpenVpnCredentials(profileId: Long, ovpn: OpenVpn, onSaved: () -> Unit) {
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val userInput = EditText(this).apply {
+            hint = getString(R.string.username_opt).replace(" (optional)", "")
+            setText(ovpn.username)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            isSingleLine = true
+        }
+        val passInput = EditText(this).apply {
+            hint = getString(R.string.password)
+            setText(ovpn.password)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+        }
+        container.addView(userInput)
+        container.addView(passInput)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("OpenVPN")
+            .setView(container)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val user = userInput.text?.toString()?.trim().orEmpty()
+                val pass = passInput.text?.toString().orEmpty()
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        val fresh = ProfileManager.getProfile(profileId) ?: return@withContext
+                        val freshOvpn = fresh.outbound as? OpenVpn ?: return@withContext
+                        freshOvpn.username = user
+                        freshOvpn.password = pass
+                        fresh.putOutbound(freshOvpn)
+                        ProfileManager.updateProfile(fresh)
+                    }
+                    onSaved()
+                }
+            }
+            .show()
+    }
+
+    private fun continueStartFromUi(groupId: Long) {
         if (DataStore.wifiPermissionAsked || WifiStateAccess.status(this) == WifiStateAccess.Status.OK) {
             return launchConnect()
         }
         lifecycleScope.launch {
             val usesWifi = withContext(Dispatchers.IO) {
                 runCatching {
-                    val groupId = ProfileManager.getProfile(DataStore.selectedProxy)?.groupId ?: -1L
                     RouteManager.routeFor(groupId).rules.any { rule ->
                         !rule.disabled && (rule.wifi_ssid.any { it.isNotBlank() } || rule.wifi_bssid.any { it.isNotBlank() })
                     }

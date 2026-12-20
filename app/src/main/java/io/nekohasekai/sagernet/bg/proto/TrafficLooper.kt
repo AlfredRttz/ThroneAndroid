@@ -214,7 +214,7 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
                     mainRxRate += stat.rxRate
                 }
                 val direct = stats[CoreConfig.TAG_DIRECT]
-                LiveStatsRecorder.record(mainRxRate, mainTxRate, direct?.rxRate ?: 0L, direct?.txRate ?: 0L, proxy.boxOrNull)
+                // Live graphs removed to eliminate per-second Go runtime CPU/RAM/connection polling.
                 val trafficUpdates = arrayListOf<TrafficData>()
                 for (item in profiles.values) {
                     if (item.id > 0L && item.changed) {
