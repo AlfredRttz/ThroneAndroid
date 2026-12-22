@@ -5,7 +5,6 @@ import io.nekohasekai.sagernet.aidl.TrafficData
 import io.nekohasekai.sagernet.aidl.TrafficDataBatch
 import io.nekohasekai.sagernet.appwidget.Widgets
 import io.nekohasekai.sagernet.bg.BaseService
-import io.nekohasekai.sagernet.bg.LiveStatsRecorder
 import io.nekohasekai.sagernet.bg.SagerConnection
 import io.nekohasekai.sagernet.database.GroupSort
 import io.nekohasekai.sagernet.database.ProfileManager
@@ -65,7 +64,6 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
         ProfileManager.removeCreditListener(credits)
         job?.cancelAndJoin()
         job = null
-        LiveStatsRecorder.stopped()
         stateMutex.withLock {
             // Polling pauses with the screen off; the core's counters outlive the box, so collect the rest now.
             try {
@@ -187,7 +185,8 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
     }
 
     private suspend fun loop() {
-        val delayMs = 1000L
+        val delayMs = 1500L
+        val backgroundDelayMs = 10_000L
 
         while (currentCoroutineContext().isActive) {
             val proxy = data.proxy
@@ -257,7 +256,7 @@ class TrafficLooper(val data: BaseService.Data, private val sc: CoroutineScope) 
 
             val uiListening = data.binder.hasCallback(SagerConnection.CONNECTION_ID_MAIN_ACTIVITY_FOREGROUND)
             val speedNotif = data.notification?.listenPostSpeed == true
-            delay(if (uiListening || speedNotif) delayMs else 3000L)
+            delay(if (uiListening || speedNotif) delayMs else backgroundDelayMs)
         }
     }
 }

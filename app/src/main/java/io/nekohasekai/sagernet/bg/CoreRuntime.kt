@@ -1,6 +1,7 @@
 package io.nekohasekai.sagernet.bg
 
 import android.app.Application
+import android.system.Os
 import go.Seq
 import io.nekohasekai.sagernet.BuildConfig
 import io.nekohasekai.sagernet.bg.test.TestEngine
@@ -19,7 +20,7 @@ object CoreRuntime {
     /** The core's working dir under filesDir, which relative paths of its config resolve against. */
     const val WORKING_DIR = "core"
 
-    private const val LOG_QUEUE_LINES = 1024
+    private const val LOG_QUEUE_LINES = 256
 
     val platform: NativeInterface by lazy { NativeInterface() }
 
@@ -51,6 +52,8 @@ object CoreRuntime {
     private var logLevel = Mobile.LogLevelTrace
 
     fun setup(app: Application) {
+        // Cap Go runtime heap softly before libthrone.so initializes to keep RAM low without excessive GC CPU.
+        runCatching { Os.setenv("GOMEMLIMIT", "48MiB", false) }
         Seq.setContext(app)
         CoreLog.newSession()
         logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelWarn

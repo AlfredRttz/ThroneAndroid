@@ -994,18 +994,39 @@ class OpenVpn : Outbound("openvpn") {
         if (redirect_gateway_flags.isNotEmpty()) obj["redirect_gateway_flags"] = JsonValues.stringArray(redirect_gateway_flags)
         if (redirect_private) obj["redirect_private"] = true
         if (block_ipv6) obj["block_ipv6"] = true
-        // Mobile-stable keepalive defaults when the .ovpn omits them, preventing frequent disconnect/reconnect flaps.
-        obj["ping_interval"] = ping_interval.ifEmpty { "15s" }
-        if (ping_restart.isNotEmpty()) obj["ping_restart"] = ping_restart
-        else if (!ping_restart_disabled) obj["ping_restart"] = "120s"
-        if (ping_restart_disabled) obj["ping_restart_disabled"] = true
+        // Mobile-stable keepalive defaults when the .ovpn omits or sets overly aggressive values,
+        // preventing frequent disconnect/reconnect flaps on cellular/Wi-Fi NAT timeouts.
+        val effectivePingInterval = ping_interval.ifEmpty { "15s" }
+        obj["ping_interval"] = effectivePingInterval
+        if (ping_restart_disabled) {
+            obj["ping_restart_disabled"] = true
+        } else {
+            val minRestartSec = 90L
+            val intervalSec = (Validation.parseDurationNs(effectivePingInterval) ?: 0L) / 1_000_000_000L
+            val floorSec = maxOf(minRestartSec, intervalSec * 2L)
+            val configuredSec = if (ping_restart.isNotEmpty()) {
+                (Validation.parseDurationNs(ping_restart) ?: 0L) / 1_000_000_000L
+            } else {
+                0L
+            }
+            obj["ping_restart"] = when {
+                configuredSec <= 0L -> "${maxOf(120L, floorSec)}s"
+                configuredSec < floorSec -> "${floorSec}s"
+                else -> ping_restart
+            }
+        }
         if (renegotiate_interval.isNotEmpty()) obj["renegotiate_interval"] = renegotiate_interval
         if (renegotiate_disabled) obj["renegotiate_disabled"] = true
         if (renegotiate_bytes > 0) obj["renegotiate_bytes"] = renegotiate_bytes
         if (renegotiate_packets > 0) obj["renegotiate_packets"] = renegotiate_packets
-        obj["tls_timeout"] = tls_timeout.ifEmpty { "10s" }
-        obj["handshake_window"] = handshake_window.ifEmpty { "120s" }
-        if (explicit_exit_notify > 0) obj["explicit_exit_notify"] = explicit_exit_notify
+        // static_key mode forbids TLS handshake options in sing-openvpn.
+        if (mode != "static_key") {
+            obj["tls_timeout"] = tls_timeout.ifEmpty { "10s" }
+            obj["handshake_window"] = handshake_window.ifEmpty { "120s" }
+        }
+        if (explicit_exit_notify > 0 && !(servers.isEmpty() && network.startsWith("tcp"))) {
+            obj["explicit_exit_notify"] = explicit_exit_notify
+        }
         // No `system` on Android: the app cannot open a system TUN, so the core runs the endpoint on its userspace stack.
         if (interface_name.isNotEmpty()) obj["name"] = interface_name
         if (mtu > 0) obj["mtu"] = mtu

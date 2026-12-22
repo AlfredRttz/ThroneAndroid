@@ -161,12 +161,14 @@ class NativeInterface : PlatformInterface {
                 it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
                     !it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
             } ?: false
-            val sameInterface = state.name == linkProperties.interfaceName && state.index == interfaceIndex &&
-                state.network == network
+            val samePhysicalInterface = state.name == linkProperties.interfaceName && state.index == interfaceIndex
+            val sameInterface = samePhysicalInterface && state.network == network
             // Capability-change storms repeat the same interface; skip them without a JNI round trip. A metering change
             // alone (a Wi-Fi marked metered) is still reported so the core re-reads its interfaces, but is no switch.
             if (sameInterface && state.isExpensive == isExpensive) return
-            val changed = !sameInterface && state.reported
+            // Only reset active sockets when the physical interface actually changed (or returned after a loss);
+            // Android churning the Network handle for the same interface would otherwise flap OpenVPN tunnels.
+            val changed = !samePhysicalInterface && state.reported
             state.reported = true
             state.name = linkProperties.interfaceName
             state.index = interfaceIndex
