@@ -33,7 +33,7 @@ object OutboundFactory {
     enum class XrayVlessPreference { XhttpOnly, XhttpAndReality, AllVLESS }
 
     @JvmField
-    val DEFAULT_XRAY_VLESS_PREFERENCE: XrayVlessPreference = XrayVlessPreference.XhttpAndReality
+    val DEFAULT_XRAY_VLESS_PREFERENCE: XrayVlessPreference = XrayVlessPreference.AllVLESS
 
     /** Every factory string of OutboundFactory.cpp:35-61 (R2 §A). */
     @JvmField
