@@ -61,7 +61,7 @@ class AetherPluginService : Service() {
     }
 
     @Volatile
-    private var process: Process? = null
+    private var process: java.lang.Process? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
