@@ -150,19 +150,14 @@ class BaseService {
             Widgets.push(service as Context)
         }
 
-        /** Reads the idle mode when the job runs, so the last of several quick events always wins. */
+        /** Keep the core alive through Doze so OpenVPN, Xray, and DNS tunnels do not time out or drop after hours idle. */
         private fun applyIdleMode() = runOnDefaultDispatcher {
             idleLock.withLock {
                 val box = proxy?.boxOrNull ?: return@withLock
-                if (SagerNet.power.isDeviceIdleMode) {
-                    if (pausedBox !== box) {
-                        box.pause()
-                        pausedBox = box
-                    }
-                } else if (pausedBox === box) {
+                if (!SagerNet.power.isDeviceIdleMode && pausedBox === box) {
                     pausedBox = null
                     box.wake()
-                    if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, true)) {
+                    if (DataStore.configurationStore.getBoolean(Key.WAKE_RESET_CONNECTIONS, false)) {
                         box.resetNetwork()
                     }
                 }
@@ -664,6 +659,11 @@ class BaseService {
 
         fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             DataStore.baseService = this
+            // Android passes a null intent when reviving a START_STICKY service after killing :bg.
+            if (intent == null && !DataStore.rememberEnable) {
+                (this as Service).stopSelf(startId)
+                return Service.START_NOT_STICKY
+            }
 
             when (data.state) {
                 State.Stopped -> startProxy()
@@ -679,7 +679,7 @@ class BaseService {
 
                 else -> {}
             }
-            return Service.START_NOT_STICKY
+            return Service.START_STICKY
         }
 
         /** Starts the selected profile; the notification and the receiver of a restart are reused. */

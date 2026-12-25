@@ -52,8 +52,8 @@ object CoreRuntime {
     private var logLevel = Mobile.LogLevelTrace
 
     fun setup(app: Application) {
-        // Cap Go runtime heap softly before libthrone.so initializes to keep RAM low without excessive GC CPU.
-        runCatching { Os.setenv("GOMEMLIMIT", "48MiB", false) }
+        // Keep a healthy Go heap soft cap so long-running Xray/OpenVPN/DNS sessions do not GC-thrash or stall.
+        runCatching { Os.setenv("GOMEMLIMIT", "128MiB", false) }
         Seq.setContext(app)
         CoreLog.newSession()
         logLevel = CoreLog.logLevel?.let(::levelOf) ?: Mobile.LogLevelWarn

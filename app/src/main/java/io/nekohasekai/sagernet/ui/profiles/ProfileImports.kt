@@ -105,8 +105,6 @@ class ProfileImports(private val host: ConfigurationFragment) {
         R.id.action_new_masque -> MasqueSettingsActivity::class.java
         R.id.action_new_masque_client -> MasqueClientSettingsActivity::class.java
         R.id.action_new_openvpn -> OpenVpnSettingsActivity::class.java
-        R.id.action_new_openconnect -> OpenConnectSettingsActivity::class.java
-        R.id.action_new_ikev2 -> Ikev2SettingsActivity::class.java
         R.id.action_new_config -> CustomSettingsActivity::class.java
         R.id.action_new_chain -> ChainSettingsActivity::class.java
         else -> null

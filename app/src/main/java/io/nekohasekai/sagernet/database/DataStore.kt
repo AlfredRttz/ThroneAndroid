@@ -74,7 +74,7 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var groupLayoutMode by configurationStore.stringToInt(Key.GROUP_LAYOUT_MODE) { 0 }
 
     var networkChangeResetConnections by configurationStore.boolean(Key.NETWORK_CHANGE_RESET_CONNECTIONS) { true }
-    var wakeResetConnections by configurationStore.boolean(Key.WAKE_RESET_CONNECTIONS) { true }
+    var wakeResetConnections by configurationStore.boolean(Key.WAKE_RESET_CONNECTIONS) { false }
 
     var appTheme by configurationStore.int(Key.APP_THEME)
     var useSystemTheme by configurationStore.boolean(Key.USE_SYSTEM_THEME)
