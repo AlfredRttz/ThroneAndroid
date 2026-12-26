@@ -7,9 +7,7 @@ set -euo pipefail
 DIR="${1:?usage: fetch_rulesets.sh <dir> <srslist.h>}"
 LIST="${2:?usage: fetch_rulesets.sh <dir> <srslist.h>}"
 NAMES=(
-    geoip-cn geosite-cn geosite-geolocation-cn geosite-category-anticensorship geosite-gfw geosite-greatfire
-    geoip-ir geosite-ir
-    geoip-ru geosite-ru geosite-category-ru geosite-ru-available-only-inside geoip-ru-blocked geosite-ru-blocked
+    geoip-ir geosite-ir geosite-category-anticensorship
 )
 
 rm -rf "$DIR"

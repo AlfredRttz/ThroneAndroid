@@ -17,7 +17,7 @@ val generateRootLicenseAsset by tasks.registering(Copy::class) {
 
 android {
     defaultConfig {
-        resourceConfigurations += listOf("en", "fa", "ru", "zh-rCN")
+        resourceConfigurations += listOf("en", "fa")
     }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true

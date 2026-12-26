@@ -32,14 +32,17 @@ runs:
         [ ${#fonts[@]} -gt 0 ] || echo "::warning::the sing-box dashboard no longer bundles noto-color-emoji; nothing was cut down"
         # Regional indicators, the flag emoji, and the parts of the tag and ZWJ flag sequences.
         for font in "${fonts[@]}"; do
-          if pipx run --spec 'fonttools[woff,lxml]==4.68.0' pyftsubset "$font" --output-file="$font.flags" --flavor=woff2 \
-              --layout-features='*' --unicodes='U+1F1E6-1F1FF,U+1F3F3,U+1F3F4,U+1F3C1,U+1F6A9,U+1F38C,U+E0020-E007F,U+200D,U+FE0F,U+2620,U+26A7,U+1F308'; then
+          if pipx run --spec 'fonttools[woff,lxml]' pyftsubset "$font" --output-file="$font.flags" --flavor=woff2 \
+              --layout-features='*' --unicodes='U+1F1E6-1F1FF,U+1F3F3,U+1F3F4,U+1F3C1,U+1F6A9,U+1F38C,U+E0020-E007F,U+200D,U+FE0F,U+2620,U+26A7,U+1F308' \
+              && [ "$(wc -c < "$font.flags")" -lt 307200 ]; then
             mv "$font.flags" "$font"
+            echo "dashboard: subset $font to $(wc -c < "$font") bytes"
           else
-            rm -f "$font.flags"
-            echo "::warning::cutting $font down to flags failed; the full font ships"
+            rm -f "$font.flags" "$font"
+            echo "::warning::dropping full noto-color-emoji font $font to save ~1.8 MB (Android system emoji used)"
           fi
         done
+        find "$DEST" -type f -name '*.map' -delete
         # Media range syntax needs Chromium 104; older Android System WebViews would miss the phone layout (#97).
         python3 buildScript/dashboard_css.py "$DEST"
         du -sh "$DEST"
