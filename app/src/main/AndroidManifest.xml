@@ -333,6 +333,17 @@
             android:name="io.nekohasekai.sagernet.ui.profile.OpenVpnSettingsActivity"
             android:configChanges="uiMode" />
         <activity
+            android:name="io.nekohasekai.sagernet.ui.profile.AetherSettingsActivity"
+            android:configChanges="uiMode" />
+        <service
+            android:name="io.nekohasekai.sagernet.aether.AetherService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="AlfredCore WireGuard Turbo and Psiphon local SOCKS5 core" />
+        </service>
+        <activity
             android:name="io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity"
             android:configChanges="uiMode" />
         <activity

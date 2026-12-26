@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="aether_protocol_entries">
+        <item>WireGuard Turbo</item>
+        <item>MASQUE</item>
+    </string-array>
+    <string-array name="aether_protocol_values">
+        <item>wg</item>
+        <item>masque</item>
+    </string-array>
+
+    <string-array name="aether_psiphon_entries">
+        <item>Inside the tunnel (WG + Psiphon)</item>
+        <item>Psiphon only</item>
+        <item>Off (WARP only)</item>
+    </string-array>
+    <string-array name="aether_psiphon_values">
+        <item>chain</item>
+        <item>only</item>
+        <item>off</item>
+    </string-array>
+
+    <string-array name="aether_scan_mode_entries">
+        <item>Turbo</item>
+        <item>Balanced</item>
+        <item>Thorough</item>
+        <item>Verified</item>
+    </string-array>
+    <string-array name="aether_scan_mode_values">
+        <item>turbo</item>
+        <item>balanced</item>
+        <item>thorough</item>
+        <item>verified</item>
+    </string-array>
+</resources>

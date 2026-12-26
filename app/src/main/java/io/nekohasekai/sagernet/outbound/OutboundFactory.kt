@@ -41,7 +41,7 @@ object OutboundFactory {
         "socks", "http", "shadowsocks", "chain", "autoselector", "vmess", "trojan", "vless", "xrayvless", "hysteria",
         "tuic", "trusttunnel", "anytls", "mieru", "snell", "shadowtls", "wireguard", "masque", "masque-client",
         "openvpn", "openconnect", "ikev2", "tailscale", "ssh", "custom", "extracore", "naive", "direct", "dnstt",
-        "masterdns",
+        "masterdns", "aether",
     )
 
     /** The aliases of the Protocols registry (Protocols.cpp): hysteria2, openvpn-client and ikev2-client. */
@@ -71,7 +71,7 @@ object OutboundFactory {
         "wireguard" to "WireGuard", "masque" to "Masque", "masque-client" to "MasqueClient",
         "openvpn" to "OpenVpn", "openconnect" to "OpenConnect",
         "ikev2" to "Ikev2", "ssh" to "Ssh", "custom" to "Custom", "naive" to "Naive", "direct" to "Direct", "chain" to "Chain",
-        "autoselector" to "AutoSelector", "dnstt" to "Dnstt", "masterdns" to "MasterDns",
+        "autoselector" to "AutoSelector", "dnstt" to "Dnstt", "masterdns" to "MasterDns", "aether" to "Aether",
     )
 
     private const val TYPES_PACKAGE = "io.nekohasekai.sagernet.outbound.types."

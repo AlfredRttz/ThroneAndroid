@@ -1,6 +1,9 @@
 package io.nekohasekai.sagernet.bg.proto
 
+import io.nekohasekai.sagernet.aether.AetherService
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.ktx.app
+import io.nekohasekai.sagernet.outbound.types.Aether
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.bg.VpnAuthRuntime
 import io.nekohasekai.sagernet.bg.XrayGeoAssets
@@ -53,6 +56,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     }
 
     override suspend fun init() {
+        (profile.outbound as? Aether)?.let { aether ->
+            AetherService.startForProfile(app, aether)
+        }
         AutoSelectorRuntime.beforeStart(this)
         super.init()
     }
@@ -73,9 +79,20 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     override fun close() {
         var closeError: Throwable? = null
         try {
-            AutoSelectorRuntime.onClosed(this)
+            if (profile.outbound is Aether) {
+                AetherService.stopNow()
+            }
         } catch (error: Throwable) {
             closeError = error
+        }
+        try {
+            AutoSelectorRuntime.onClosed(this)
+        } catch (error: Throwable) {
+            if (closeError == null) {
+                closeError = error
+            } else {
+                closeError?.addSuppressed(error)
+            }
         }
         try {
             VpnAuthRuntime.onClosed(this)

@@ -89,6 +89,9 @@
                             android:id="@+id/action_new_openvpn"
                             android:title="@string/action_openvpn" />
                         <item
+                            android:id="@+id/action_new_aether"
+                            android:title="AlfredCore (WG Turbo + Psiphon)" />
+                        <item
                             android:id="@+id/action_new_dnstt"
                             android:title="@string/action_dnstt" />
                         <item

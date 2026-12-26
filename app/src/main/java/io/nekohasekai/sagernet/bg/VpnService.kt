@@ -254,6 +254,13 @@ class VpnService : BaseVpnService(),
                 }
             }
         }
+        // Prevent child-process cores (libalfredcore.so / libpsiphon-tunnel-core.so) from looping back into our own TUN.
+        if (!includePackage.hasNext() && data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.Aether) {
+            try {
+                builder.addDisallowedApplication(packageName)
+            } catch (_: PackageManager.NameNotFoundException) {
+            }
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && options.isHTTPProxyEnabled()) {
             builder.setHttpProxy(

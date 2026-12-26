@@ -1,0 +1,64 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <EditTextPreference
+        app:icon="@drawable/ic_social_emoji_symbols"
+        app:key="name"
+        app:title="@string/profile_name"
+        app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory app:title="AlfredCore">
+        <ListPreference
+            app:entries="@array/aether_protocol_entries"
+            app:entryValues="@array/aether_protocol_values"
+            app:key="protocol"
+            app:title="Protocol"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="server"
+            app:title="Address (optional — leave blank for auto-scan)"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="serverPort"
+            app:title="Port"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:key="scan_endpoint"
+            app:summary="Run AlfredCore endpoint scan and auto-fill address &amp; port"
+            app:title="Scan for endpoint" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Psiphon">
+        <ListPreference
+            app:entries="@array/aether_psiphon_entries"
+            app:entryValues="@array/aether_psiphon_values"
+            app:key="psiphonMode"
+            app:title="Psiphon"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="psiphonRegion"
+            app:title="Psiphon exit region (optional, e.g. NL, SE, DE — blank = All)"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Advanced">
+        <ListPreference
+            app:entries="@array/aether_scan_mode_entries"
+            app:entryValues="@array/aether_scan_mode_values"
+            app:key="scanMode"
+            app:title="Endpoint scan mode"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="localPort"
+            app:title="Local SOCKS5 port"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:key="show_keys"
+            app:summary="Display and copy saved WARP WireGuard / MASQUE keys"
+            app:title="Show / Copy Keys" />
+        <Preference
+            app:key="show_logs"
+            app:summary="Display and copy the latest AlfredCore / Psiphon process log"
+            app:title="View / Copy Logs" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

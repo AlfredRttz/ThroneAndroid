@@ -27,6 +27,7 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "trusttunnel" -> TrustTunnelSettingsActivity::class.java
         "dnstt" -> DnsttSettingsActivity::class.java
         "masterdns" -> MasterDnsSettingsActivity::class.java
+        "aether" -> AetherSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
         "masque" -> MasqueSettingsActivity::class.java
         "masque-client" -> MasqueClientSettingsActivity::class.java
