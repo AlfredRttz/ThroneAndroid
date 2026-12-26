@@ -38,13 +38,15 @@
     </string-array>
 
     <string-array name="aether_obfs_entries">
-        <item>Auto (Rotating stealth + fallback)</item>
+        <item>Auto (Rotating stealth + STUN + fallback)</item>
+        <item>STUN / WebRTC Decoy</item>
         <item>Full Stealth (Decoys + jitter)</item>
         <item>QUIC Decoy</item>
         <item>Off (Pure WireGuard)</item>
     </string-array>
     <string-array name="aether_obfs_values">
         <item>auto</item>
+        <item>stun</item>
         <item>full</item>
         <item>mimic-quic</item>
         <item>off</item>
