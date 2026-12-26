@@ -81,36 +81,49 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
                     put("server", "127.0.0.1")
                     put("server_port", udpPort)
                     put("version", "5")
-                    put("network", "udp")
                 }
             )
             val route = root.optJSONObject("route") ?: JSONObject().also { root.put("route", it) }
             val rules = route.optJSONArray("rules") ?: JSONArray().also { route.put("rules", it) }
-            // Block QUIC / UDP 443 & 80 so Google, Gemini, Chrome, and apps requiring a consistent
-            // non-Iran IP stay on TCP (Psiphon / VLESS / Workers) instead of leaking over WARP UDP.
-            rules.put(
+            // Insert after sniff/resolve/hijack-dns/direct/block rules, but BEFORE any rule routing
+            // to the TCP proxy (e.g., Telegram/geosite -> proxy) so Worker/Psiphon cannot swallow UDP.
+            var insertAt = rules.length()
+            for (i in 0 until rules.length()) {
+                val r = rules.optJSONObject(i) ?: continue
+                val action = r.optString("action")
+                val outbound = r.optString("outbound")
+                if (action == "sniff" || action == "resolve" || action == "hijack-dns" || action == "reject") continue
+                if (outbound.isEmpty() || outbound == "direct" || outbound == "block" || outbound == "dns-out") continue
+                if (r.has("inbound") && r.optString("inbound").startsWith("bridge-")) continue
+                insertAt = i
+                break
+            }
+            val injected = listOf(
+                // Block QUIC / UDP 443 & 80 so Google, Gemini, Chrome, and apps requiring a consistent
+                // non-Iran IP stay on TCP (Psiphon / VLESS / Workers) instead of leaking over WARP UDP.
                 JSONObject().apply {
                     put("network", JSONArray().put("udp"))
                     put("port", JSONArray().put(443).put(80))
                     put("action", "reject")
                     put("no_drop", true)
-                }
-            )
-            rules.put(
+                },
                 JSONObject().apply {
                     put("protocol", JSONArray().put("quic"))
                     put("action", "reject")
                     put("no_drop", true)
-                }
-            )
-            // Remaining UDP (Telegram calls, WhatsApp, Discord, STUN/TURN, games) goes via WARP WireGuard.
-            rules.put(
+                },
+                // Remaining UDP (Telegram calls, WhatsApp, Discord, STUN/TURN, games) goes via WARP WireGuard.
                 JSONObject().apply {
                     put("network", JSONArray().put("udp"))
                     put("action", "route")
                     put("outbound", "alfredcore-udp")
-                }
+                },
             )
+            val newRules = JSONArray()
+            for (i in 0 until insertAt) newRules.put(rules.get(i))
+            for (r in injected) newRules.put(r)
+            for (i in insertAt until rules.length()) newRules.put(rules.get(i))
+            route.put("rules", newRules)
             GeneratedConfig(
                 coreConfig = root.toString(),
                 xrayConfig = src.xrayConfig,
