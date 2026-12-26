@@ -26,8 +26,11 @@ class AetherSettingsActivity : BindingSettingsActivity<Aether>() {
         pbm.text("protocol")
         pbm.text("server")
         pbm.int("serverPort")
+        pbm.text("serverPubkey")
         pbm.text("psiphonMode")
         pbm.text("psiphonRegion")
+        pbm.bool("udpOverWarp")
+        pbm.text("obfsMode")
         pbm.text("scanMode")
         pbm.int("localPort")
     }
@@ -36,6 +39,7 @@ class AetherSettingsActivity : BindingSettingsActivity<Aether>() {
         val store = DataStore.profileCacheStore
         store.putString("protocol", protocol.ifEmpty { "wg" })
         store.putString("psiphonMode", psiphonMode.ifEmpty { "chain" })
+        store.putString("obfsMode", obfsMode.ifEmpty { "auto" })
         store.putString("scanMode", scanMode.ifEmpty { "turbo" })
         if (localPort !in 1024..65535) store.putString("localPort", "10808")
         if (serverPort <= 0) store.putString("serverPort", "")
@@ -44,6 +48,7 @@ class AetherSettingsActivity : BindingSettingsActivity<Aether>() {
     override fun Aether.readUnboundFromCache() {
         protocol = protocol.ifEmpty { "wg" }
         psiphonMode = psiphonMode.ifEmpty { "chain" }
+        obfsMode = obfsMode.ifEmpty { "auto" }
         scanMode = scanMode.ifEmpty { "turbo" }
         psiphonRegion = psiphonRegion.trim().uppercase()
         if (localPort !in 1024..65535) localPort = 10808

@@ -153,6 +153,8 @@ class AetherService : Service() {
             port: Int,
             peerHost: String = "",
             peerPort: Int = 0,
+            obfsMode: String = "auto",
+            serverPubkey: String = "",
         ): java.lang.Process {
             stopNow()
             logs.clear()
@@ -161,6 +163,9 @@ class AetherService : Service() {
             val coreBin = File(nativeDir, "libalfredcore.so")
             val psiphonBin = File(nativeDir, "libpsiphon-tunnel-core.so")
             if (!coreBin.exists()) error("libalfredcore.so missing at ${coreBin.absolutePath}")
+            if (psiphon != "off" && !psiphonBin.exists()) {
+                error("Psiphon is only bundled for arm64-v8a. Set Psiphon to Off (WARP only) or use AlfredProto v1 on this device.")
+            }
 
             val workDir = File(ctx.filesDir, "aether").apply { mkdirs() }
             resetLogFile(workDir)
@@ -170,7 +175,7 @@ class AetherService : Service() {
             }
             val entriesFile = if (psiphon != "off") ensurePsiphonEntries(ctx, workDir) else null
 
-            // AlfredCore v0.7.0 CLI (replaces libaether.so; ~2.28 MB stripped Rust binary).
+            // AlfredCore v0.9.0 CLI (dual-stack TCP+UDP, AlfredProto v1 TCP, Happy Eyeballs, anti-DPI decoys).
             val dialsPsiphon = psiphon == "chain"
             val ownPort = if (dialsPsiphon) {
                 if (port >= 65535) port - 1 else port + 1
@@ -188,14 +193,18 @@ class AetherService : Service() {
                     listOf(
                         "--protocol", cleanProto,
                         "--scan", scanMode.ifEmpty { "turbo" },
-                        "--ip", "v4",
-                        "--obfs", "auto",
+                        "--ip", "both",
+                        "--obfs", obfsMode.ifEmpty { "auto" },
                         "--mtu", "1280",
                     )
                 )
+                if (cleanProto.equals("alfred", ignoreCase = true) && serverPubkey.isNotBlank()) {
+                    args.addAll(listOf("--server-pubkey", serverPubkey.trim()))
+                }
                 if (peerHost.isNotBlank() && peerPort in 1..65535) {
-                    if (peerPort == 443 && !cleanProto.equals("masque", ignoreCase = true)) {
-                        appendLog("Ignoring legacy TCP-only port 443 ($peerHost:$peerPort) for WireGuard; auto-scanning UDP endpoints.")
+                    val isWg = cleanProto.equals("wg", ignoreCase = true) || cleanProto.equals("auto", ignoreCase = true)
+                    if (peerPort == 443 && isWg) {
+                        appendLog("Ignoring legacy TCP-only port 443 ($peerHost:$peerPort) for WireGuard; auto-racing UDP endpoints.")
                     } else {
                         args.addAll(listOf("--peer", "$peerHost:$peerPort"))
                     }
@@ -260,9 +269,14 @@ class AetherService : Service() {
             return proc
         }
 
-        /** Called automatically by ProxyInstance.init() when connecting a native Aether profile. */
+        /** Called automatically by ProxyInstance.init() when connecting a native AlfredCore profile. */
         fun startForProfile(ctx: Context, aether: Aether) {
             val port = aether.localPort.takeIf { it in 1024..65535 } ?: 10808
+            val ownPort = if (aether.psiphonMode == "chain") {
+                if (port >= 65535) port - 1 else port + 1
+            } else {
+                port
+            }
             launchCoreProcess(
                 ctx = ctx,
                 protocol = aether.protocol,
@@ -272,20 +286,24 @@ class AetherService : Service() {
                 port = port,
                 peerHost = aether.server,
                 peerPort = aether.serverPort,
+                obfsMode = aether.obfsMode,
+                serverPubkey = aether.serverPubkey,
             )
-            // Wait for the local SOCKS5 port to bind before sing-box starts dialing it.
+            // Wait for the local SOCKS5 port(s) to bind before sing-box starts dialing them.
             val deadline = System.currentTimeMillis() + 25_000L
             setStatus("Waiting for 127.0.0.1:$port...")
             while (System.currentTimeMillis() < deadline && activeProcess?.isAlive == true) {
-                try {
-                    Socket().use { s ->
-                        s.connect(InetSocketAddress("127.0.0.1", port), 300)
-                        setStatus("Ready • 127.0.0.1:$port")
-                        return
-                    }
-                } catch (_: Exception) {
-                    Thread.sleep(300)
+                val mainOk = runCatching {
+                    Socket().use { s -> s.connect(InetSocketAddress("127.0.0.1", port), 300) }
+                }.isSuccess
+                val wgOk = (ownPort == port) || runCatching {
+                    Socket().use { s -> s.connect(InetSocketAddress("127.0.0.1", ownPort), 300) }
+                }.isSuccess
+                if (mainOk && wgOk) {
+                    setStatus("Ready • 127.0.0.1:$port")
+                    return
                 }
+                Thread.sleep(300)
             }
             if (activeProcess?.isAlive != true) {
                 val tail = getLogText(ctx.filesDir).lines().filter { it.isNotBlank() }.takeLast(4).joinToString(" | ")

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="aether_protocol_entries">
-        <item>WireGuard Turbo</item>
+        <item>WireGuard Turbo (WARP)</item>
+        <item>AlfredProto v1 (Encrypted TCP)</item>
         <item>MASQUE</item>
     </string-array>
     <string-array name="aether_protocol_values">
         <item>wg</item>
+        <item>alfred</item>
         <item>masque</item>
     </string-array>
 
@@ -31,5 +33,18 @@
         <item>balanced</item>
         <item>thorough</item>
         <item>verified</item>
+    </string-array>
+
+    <string-array name="aether_obfs_entries">
+        <item>Auto (Rotating stealth + fallback)</item>
+        <item>Full Stealth (Decoys + jitter)</item>
+        <item>QUIC Decoy</item>
+        <item>Off (Pure WireGuard)</item>
+    </string-array>
+    <string-array name="aether_obfs_values">
+        <item>auto</item>
+        <item>full</item>
+        <item>mimic-quic</item>
+        <item>off</item>
     </string-array>
 </resources>

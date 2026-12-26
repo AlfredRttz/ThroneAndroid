@@ -12,9 +12,12 @@ import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.ktx.Logs
 import io.nekohasekai.sagernet.outbound.config.AutoSelectorBuild
+import io.nekohasekai.sagernet.outbound.config.GeneratedConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 
 class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = null) :
     BoxInstance(profile) {
@@ -39,10 +42,66 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
 
     override fun buildConfig() {
         super.buildConfig()
+        (profile.outbound as? Aether)?.let { aether ->
+            if (aether.psiphonMode == "chain" && aether.udpOverWarp && aether.protocol != "alfred" && config.ok && config.coreConfig.isNotBlank()) {
+                config = injectAlfredCoreUdpRoute(config, aether)
+            }
+        }
         selectorTraffic = config.autoSelector?.let(::selectorTrafficMap)
         Logs.d(config.coreConfig)
         if (config.needXray) Logs.d(config.xrayConfig ?: "")
         config.autoSelector?.rejected?.forEach { (id, reason) -> Logs.w("auto selector: member $id left out: $reason") }
+    }
+
+    /**
+     * In WG+Psiphon chain mode, Psiphon's SOCKS5 proxy is TCP-only (drops Telegram calls / VoIP / QUIC UDP).
+     * Route general UDP traffic directly through AlfredCore's own WARP WireGuard SOCKS5 port (TCP+UDP).
+     */
+    private fun injectAlfredCoreUdpRoute(src: GeneratedConfig, aether: Aether): GeneratedConfig {
+        return runCatching {
+            val port = aether.localPort.takeIf { it in 1024..65535 } ?: 10808
+            val ownPort = if (port >= 65535) port - 1 else port + 1
+            val root = JSONObject(src.coreConfig)
+            val outbounds = root.optJSONArray("outbounds") ?: return src
+            outbounds.put(
+                JSONObject().apply {
+                    put("type", "socks")
+                    put("tag", "alfredcore-udp")
+                    put("server", "127.0.0.1")
+                    put("server_port", ownPort)
+                    put("version", "5")
+                    put("network", "udp")
+                }
+            )
+            val route = root.optJSONObject("route") ?: JSONObject().also { root.put("route", it) }
+            val rules = route.optJSONArray("rules") ?: JSONArray().also { route.put("rules", it) }
+            rules.put(
+                JSONObject().apply {
+                    put("network", JSONArray().put("udp"))
+                    put("action", "route")
+                    put("outbound", "alfredcore-udp")
+                }
+            )
+            GeneratedConfig(
+                coreConfig = root.toString(),
+                xrayConfig = src.xrayConfig,
+                needXray = src.needXray,
+                xrayDnsStrategy = src.xrayDnsStrategy,
+                xrayFullConfigs = src.xrayFullConfigs,
+                outboundTags = src.outboundTags,
+                tagToProfileId = src.tagToProfileId,
+                fullConfigs = src.fullConfigs,
+                skipped = src.skipped,
+                tunIPv4Cidr = src.tunIPv4Cidr,
+                error = src.error,
+                involvedProfileIds = src.involvedProfileIds,
+                autoSelector = src.autoSelector,
+                routeRuleOrigins = src.routeRuleOrigins,
+                outboundNames = src.outboundNames,
+            )
+        }.onFailure {
+            Logs.w("alfredcore: failed to inject UDP-over-WARP route: ${it.message}")
+        }.getOrDefault(src)
     }
 
     private fun selectorTrafficMap(selector: AutoSelectorBuild): Map<String, List<ProxyEntity>>? {

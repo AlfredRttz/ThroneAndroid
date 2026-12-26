@@ -21,6 +21,10 @@
             app:key="serverPort"
             app:title="Port"
             app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="serverPubkey"
+            app:title="Server public key (only for AlfredProto v1 TCP)"
+            app:useSimpleSummaryProvider="true" />
         <Preference
             app:key="scan_endpoint"
             app:summary="Run AlfredCore endpoint scan and auto-fill address &amp; port"
@@ -38,9 +42,20 @@
             app:key="psiphonRegion"
             app:title="Psiphon exit region (optional, e.g. NL, SE, DE — blank = All)"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            app:defaultValue="true"
+            app:key="udpOverWarp"
+            app:summary="Route UDP (Telegram calls, VoIP, games, QUIC) over WARP WireGuard in WG+Psiphon mode"
+            app:title="UDP via WARP (Calls / Games)" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Advanced">
+        <ListPreference
+            app:entries="@array/aether_obfs_entries"
+            app:entryValues="@array/aether_obfs_values"
+            app:key="obfsMode"
+            app:title="Anti-DPI obfuscation"
+            app:useSimpleSummaryProvider="true" />
         <ListPreference
             app:entries="@array/aether_scan_mode_entries"
             app:entryValues="@array/aether_scan_mode_values"
