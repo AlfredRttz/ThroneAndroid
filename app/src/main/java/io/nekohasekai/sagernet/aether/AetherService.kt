@@ -56,6 +56,27 @@ class AetherService : Service() {
         private var activeProcess: java.lang.Process? = null
 
         @Volatile
+        private var shouldKeepAlive: Boolean = false
+
+        @Volatile
+        private var lastAppCtx: Context? = null
+
+        @Volatile
+        private var lastArgs: List<String>? = null
+
+        @Volatile
+        private var lastEnv: Map<String, String>? = null
+
+        @Volatile
+        private var lastWorkDir: File? = null
+
+        @Volatile
+        private var lastPort: Int = 10808
+
+        @Volatile
+        private var restartCount: Int = 0
+
+        @Volatile
         private var logFile: File? = null
 
         private val logs = CopyOnWriteArrayList<String>()
@@ -241,16 +262,34 @@ class AetherService : Service() {
             }
             args.addAll(listOf("--log-level", "info"))
 
-            val pb = ProcessBuilder(args).directory(workDir).redirectErrorStream(true)
-            pb.environment().putAll(buildEnv(ctx, workDir, psiphonDir, overlayFile, psiphonBin))
+            val envMap = buildEnv(ctx, workDir, psiphonDir, overlayFile, psiphonBin)
+            lastAppCtx = ctx.applicationContext
+            lastArgs = args.toList()
+            lastEnv = envMap
+            lastWorkDir = workDir
+            lastPort = port
+            restartCount = 0
+            shouldKeepAlive = true
+            return spawnSupervised(args, workDir, envMap, port)
+        }
 
+        private fun spawnSupervised(
+            args: List<String>,
+            workDir: File,
+            envMap: Map<String, String>,
+            port: Int,
+        ): java.lang.Process {
+            val pb = ProcessBuilder(args).directory(workDir).redirectErrorStream(true)
+            pb.environment().putAll(envMap)
+
+            val startedAt = System.currentTimeMillis()
             val proc = pb.start()
             activeProcess = proc
             isRunning = true
             setStatus("Running • 127.0.0.1:$port")
             appendLog("Starting: ${args.drop(1).joinToString(" ")}")
 
-            thread(name = "aether-core-log", isDaemon = true) {
+            thread(name = "alfred-core-log", isDaemon = true) {
                 try {
                     BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
                         var line: String?
@@ -268,7 +307,28 @@ class AetherService : Service() {
                     if (activeProcess === proc) {
                         activeProcess = null
                         isRunning = false
-                        setStatus("Stopped")
+                        if (shouldKeepAlive) {
+                            val uptime = System.currentTimeMillis() - startedAt
+                            if (uptime > 30_000L) restartCount = 0
+                            val delayMs = when (restartCount++) {
+                                0 -> 1_500L
+                                1 -> 3_000L
+                                2 -> 5_000L
+                                else -> 10_000L
+                            }
+                            setStatus("Restarting • 127.0.0.1:$port...")
+                            appendLog("Alfred exited unexpectedly; auto-restarting in ${delayMs / 1000}s")
+                            runCatching { Thread.sleep(delayMs) }
+                            val rArgs = lastArgs
+                            val rEnv = lastEnv
+                            val rDir = lastWorkDir
+                            if (shouldKeepAlive && rArgs != null && rEnv != null && rDir != null) {
+                                runCatching { spawnSupervised(rArgs, rDir, rEnv, lastPort) }
+                                    .onFailure { appendLog("Auto-restart failed: ${it.message}") }
+                            }
+                        } else {
+                            setStatus("Stopped")
+                        }
                     }
                 }
             }
@@ -313,6 +373,7 @@ class AetherService : Service() {
             }
             if (activeProcess?.isAlive != true) {
                 val tail = getLogText(ctx.filesDir).lines().filter { it.isNotBlank() }.takeLast(4).joinToString(" | ")
+                stopNow()
                 Logs.w("aether: process exited before binding 127.0.0.1:$port: $tail")
                 throw IllegalStateException(
                     if (tail.isNotBlank()) "Alfred failed to start: $tail"
@@ -367,6 +428,7 @@ class AetherService : Service() {
             }
             if (activeProcess?.isAlive != true) {
                 val tail = getLogText(ctx.filesDir).lines().filter { it.isNotBlank() }.takeLast(4).joinToString(" | ")
+                stopNow()
                 throw IllegalStateException(
                     if (tail.isNotBlank()) "Alfred UDP sidecar failed: $tail"
                     else "Alfred UDP sidecar exited before binding 127.0.0.1:$port"
@@ -379,6 +441,7 @@ class AetherService : Service() {
 
         /** Called automatically by ProxyInstance.close() when disconnecting. */
         fun stopNow() {
+            shouldKeepAlive = false
             val p = activeProcess
             activeProcess = null
             isRunning = false
