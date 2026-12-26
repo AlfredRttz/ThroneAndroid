@@ -86,6 +86,24 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
             )
             val route = root.optJSONObject("route") ?: JSONObject().also { root.put("route", it) }
             val rules = route.optJSONArray("rules") ?: JSONArray().also { route.put("rules", it) }
+            // Block QUIC / UDP 443 & 80 so Google, Gemini, Chrome, and apps requiring a consistent
+            // non-Iran IP stay on TCP (Psiphon / VLESS / Workers) instead of leaking over WARP UDP.
+            rules.put(
+                JSONObject().apply {
+                    put("network", JSONArray().put("udp"))
+                    put("port", JSONArray().put(443).put(80))
+                    put("action", "reject")
+                    put("no_drop", true)
+                }
+            )
+            rules.put(
+                JSONObject().apply {
+                    put("protocol", JSONArray().put("quic"))
+                    put("action", "reject")
+                    put("no_drop", true)
+                }
+            )
+            // Remaining UDP (Telegram calls, WhatsApp, Discord, STUN/TURN, games) goes via WARP WireGuard.
             rules.put(
                 JSONObject().apply {
                     put("network", JSONArray().put("udp"))
