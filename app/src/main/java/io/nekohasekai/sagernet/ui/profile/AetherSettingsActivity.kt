@@ -86,9 +86,9 @@ class AetherSettingsActivity : BindingSettingsActivity<Aether>() {
         findPreference<Preference>("show_keys")?.setOnPreferenceClickListener {
             val keys = AetherService.readKeysSummary(filesDir)
             getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText("AlfredCore Keys", keys))
+                ?.setPrimaryClip(ClipData.newPlainText("Alfred Keys", keys))
             AlertDialog.Builder(this@AetherSettingsActivity)
-                .setTitle("AlfredCore Keys (Copied)")
+                .setTitle("Alfred Keys (Copied)")
                 .setMessage(keys)
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
@@ -96,11 +96,11 @@ class AetherSettingsActivity : BindingSettingsActivity<Aether>() {
         }
 
         findPreference<Preference>("show_logs")?.setOnPreferenceClickListener {
-            val logTxt = AetherService.getLogText(filesDir).ifBlank { "No AlfredCore logs yet. Connect the profile first." }
+            val logTxt = AetherService.getLogText(filesDir).ifBlank { "No Alfred logs yet. Connect the profile first." }
             getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText("AlfredCore Logs", logTxt))
+                ?.setPrimaryClip(ClipData.newPlainText("Alfred Logs", logTxt))
             AlertDialog.Builder(this@AetherSettingsActivity)
-                .setTitle("AlfredCore Logs (Copied)")
+                .setTitle("Alfred Logs (Copied)")
                 .setMessage(logTxt)
                 .setPositiveButton(android.R.string.ok, null)
                 .show()

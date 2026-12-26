@@ -70,19 +70,19 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="AlfredCore">
+    <PreferenceCategory app:title="Alfred">
         <SwitchPreference
             app:defaultValue="false"
             app:key="alfredcore_udp_fallback"
-            app:summary="Keep VLESS / Workers / Trojan for TCP and auto-start AlfredCore WARP for UDP (calls, games, QUIC)"
-            app:title="Route UDP via AlfredCore WARP" />
+            app:summary="Keep VLESS / Workers / Trojan for TCP and auto-start Alfred WARP for UDP (calls, games, QUIC)"
+            app:title="Route UDP via Alfred WARP" />
         <ListPreference
             app:defaultValue="off"
             app:dependency="alfredcore_udp_fallback"
             app:entries="@array/alfredcore_udp_mode_entries"
             app:entryValues="@array/alfredcore_udp_mode_values"
             app:key="alfredcore_udp_mode"
-            app:title="AlfredCore UDP mode"
+            app:title="Alfred UDP mode"
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 

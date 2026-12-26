@@ -87,7 +87,7 @@ class AetherService : Service() {
                     sb.append(f.readText().take(2000)).append("\n\n")
                 }
             }
-            return if (sb.isEmpty()) "No keys enrolled yet. Connect an AlfredCore profile once to auto-register keys." else sb.toString()
+            return if (sb.isEmpty()) "No keys enrolled yet. Connect an Alfred profile once to auto-register keys." else sb.toString()
         }
 
         private fun appendLog(line: String) {
@@ -315,13 +315,13 @@ class AetherService : Service() {
                 val tail = getLogText(ctx.filesDir).lines().filter { it.isNotBlank() }.takeLast(4).joinToString(" | ")
                 Logs.w("aether: process exited before binding 127.0.0.1:$port: $tail")
                 throw IllegalStateException(
-                    if (tail.isNotBlank()) "AlfredCore failed to start: $tail"
-                    else "AlfredCore exited before binding 127.0.0.1:$port"
+                    if (tail.isNotBlank()) "Alfred failed to start: $tail"
+                    else "Alfred exited before binding 127.0.0.1:$port"
                 )
             } else {
                 Logs.w("aether: timed out waiting for 127.0.0.1:$port")
                 stopNow()
-                throw IllegalStateException("AlfredCore timed out binding 127.0.0.1:$port")
+                throw IllegalStateException("Alfred timed out binding 127.0.0.1:$port")
             }
         }
 
@@ -368,12 +368,12 @@ class AetherService : Service() {
             if (activeProcess?.isAlive != true) {
                 val tail = getLogText(ctx.filesDir).lines().filter { it.isNotBlank() }.takeLast(4).joinToString(" | ")
                 throw IllegalStateException(
-                    if (tail.isNotBlank()) "AlfredCore UDP sidecar failed: $tail"
-                    else "AlfredCore UDP sidecar exited before binding 127.0.0.1:$port"
+                    if (tail.isNotBlank()) "Alfred UDP sidecar failed: $tail"
+                    else "Alfred UDP sidecar exited before binding 127.0.0.1:$port"
                 )
             } else {
                 stopNow()
-                throw IllegalStateException("AlfredCore UDP sidecar timed out binding 127.0.0.1:$port")
+                throw IllegalStateException("Alfred UDP sidecar timed out binding 127.0.0.1:$port")
             }
         }
 
@@ -390,7 +390,7 @@ class AetherService : Service() {
                     runCatching { p.destroyForcibly() }
                     waitForProcess(p, 500L)
                 }
-                appendLog("Stopped AlfredCore process.")
+                appendLog("Stopped Alfred process.")
             }
             setStatus("Stopped")
         }
@@ -470,7 +470,7 @@ class AetherService : Service() {
                 val psiphon = intent.getStringExtra(EXTRA_PSIPHON) ?: "chain"
                 val region = intent.getStringExtra(EXTRA_REGION) ?: "AUTO"
                 val port = intent.getIntExtra(EXTRA_PORT, 10808)
-                startForegroundCompat("Running AlfredCore on 127.0.0.1:$port")
+                startForegroundCompat("Running Alfred on 127.0.0.1:$port")
                 launchCoreProcess(this, protocol, psiphon, region, "turbo", port)
                 return START_STICKY
             }
@@ -490,7 +490,7 @@ class AetherService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "AlfredCore (Test)", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL_ID, "Alfred", NotificationManager.IMPORTANCE_LOW)
             )
         }
         val openIntent = PendingIntent.getActivity(
@@ -508,7 +508,7 @@ class AetherService : Service() {
         }
         val notif = builder
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
-            .setContentTitle("AlfredCore (WireGuard + Psiphon)")
+            .setContentTitle("Alfred (WireGuard + Psiphon)")
             .setContentText(text)
             .setContentIntent(openIntent)
             .setOngoing(true)

@@ -90,7 +90,7 @@
                             android:title="@string/action_openvpn" />
                         <item
                             android:id="@+id/action_new_aether"
-                            android:title="AlfredCore (WG Turbo + Psiphon)" />
+                            android:title="Alfred (WG Turbo + Psiphon)" />
                         <item
                             android:id="@+id/action_new_snimirage"
                             android:title="SniMirage (Experimental TLS)" />

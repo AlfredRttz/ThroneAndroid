@@ -60,10 +60,10 @@ class Aether : Outbound("aether") {
     }
 
     override fun displayType(): String = when (psiphonMode) {
-        "only" -> "AlfredCore·Psiphon"
-        "wow" -> "AlfredCore·WARP×2"
-        "chain" -> "AlfredCore·${protocol.uppercase()}+Psiphon"
-        else -> "AlfredCore·${protocol.uppercase()}"
+        "only" -> "Alfred·Psiphon"
+        "wow" -> "Alfred·WARP×2"
+        "chain" -> "Alfred·${protocol.uppercase()}+Psiphon"
+        else -> "Alfred·${protocol.uppercase()}"
     }
 
     override fun displayAddress(): String {

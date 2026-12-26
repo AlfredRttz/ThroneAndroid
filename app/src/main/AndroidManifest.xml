@@ -344,7 +344,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="AlfredCore WireGuard Turbo and Psiphon local SOCKS5 core" />
+                android:value="Alfred WireGuard Turbo and Psiphon local SOCKS5 proxy" />
         </service>
         <activity
             android:name="io.nekohasekai.sagernet.ui.profile.OpenConnectSettingsActivity"

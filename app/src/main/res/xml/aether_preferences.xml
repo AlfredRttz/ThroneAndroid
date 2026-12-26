@@ -6,7 +6,7 @@
         app:title="@string/profile_name"
         app:useSimpleSummaryProvider="true" />
 
-    <PreferenceCategory app:title="AlfredCore">
+    <PreferenceCategory app:title="Alfred">
         <ListPreference
             app:entries="@array/aether_protocol_entries"
             app:entryValues="@array/aether_protocol_values"
@@ -27,7 +27,7 @@
             app:useSimpleSummaryProvider="true" />
         <Preference
             app:key="scan_endpoint"
-            app:summary="Run AlfredCore endpoint scan and auto-fill address &amp; port"
+            app:summary="Run Alfred endpoint scan and auto-fill address &amp; port"
             app:title="Scan for endpoint" />
     </PreferenceCategory>
 
@@ -67,7 +67,7 @@
             app:title="Show / Copy Keys" />
         <Preference
             app:key="show_logs"
-            app:summary="Display and copy the latest AlfredCore / Psiphon process log"
+            app:summary="Display and copy the latest Alfred / Psiphon process log"
             app:title="View / Copy Logs" />
     </PreferenceCategory>
 
