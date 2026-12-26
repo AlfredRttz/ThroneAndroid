@@ -54,7 +54,7 @@
 
     <string-array name="alfredcore_udp_mode_entries">
         <item>WARP only (Fastest)</item>
-        <item>WARP-in-WARP (Non-Iran IP)</item>
+        <item>WARP-in-WARP (Double WARP)</item>
     </string-array>
     <string-array name="alfredcore_udp_mode_values">
         <item>off</item>

@@ -40,7 +40,7 @@
             app:useSimpleSummaryProvider="true" />
         <EditTextPreference
             app:key="psiphonRegion"
-            app:title="Psiphon exit region (optional, e.g. NL, SE, DE — blank = All)"
+            app:title="Psiphon exit region (Psiphon modes only, e.g. NL, SE, DE — blank = All)"
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
