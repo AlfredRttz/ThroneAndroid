@@ -23,7 +23,7 @@
             app:useSimpleSummaryProvider="true" />
         <EditTextPreference
             app:key="serverPubkey"
-            app:title="Server public key (only for AlfredProto v1 TCP)"
+            app:title="Server public key (only for AlfredProto v2 TLS 1.3 TCP)"
             app:useSimpleSummaryProvider="true" />
         <Preference
             app:key="scan_endpoint"

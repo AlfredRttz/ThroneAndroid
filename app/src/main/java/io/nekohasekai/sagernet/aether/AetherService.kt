@@ -185,7 +185,7 @@ class AetherService : Service() {
             val psiphonBin = File(nativeDir, "libpsiphon-tunnel-core.so")
             if (!coreBin.exists()) error("libalfredcore.so missing at ${coreBin.absolutePath}")
             if (psiphon != "off" && psiphon != "wow" && !psiphonBin.exists()) {
-                error("Psiphon is only bundled for arm64-v8a. Set Psiphon to Off (WARP only), WARP-in-WARP, or AlfredProto v1 on this device.")
+                error("Psiphon is only bundled for arm64-v8a. Set Psiphon to Off (WARP only), WARP-in-WARP, or AlfredProto v2 on this device.")
             }
 
             val workDir = File(ctx.filesDir, "aether").apply { mkdirs() }
@@ -211,7 +211,7 @@ class AetherService : Service() {
             if (psiphon != "only") {
                 val cleanProto = protocol.ifEmpty { "wg" }
                 if (cleanProto.equals("alfred", ignoreCase = true) && serverPubkey.isBlank()) {
-                    error("AlfredProto v1 requires your own VPS running alfredcore-server and its Server Public Key. For Cloudflare WARP, choose 'WireGuard Turbo (WARP)'.")
+                    error("AlfredProto v2 requires your own VPS running alfredcore-server v0.9.8+ and its Server Public Key. For Cloudflare WARP, choose 'WireGuard Turbo (WARP)'.")
                 }
                 args.addAll(
                     listOf(
