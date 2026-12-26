@@ -2,7 +2,7 @@
 <resources>
     <string-array name="aether_protocol_entries">
         <item>WireGuard Turbo (WARP)</item>
-        <item>AlfredProto v1 (Encrypted TCP)</item>
+        <item>AlfredProto v1 (Own VPS — needs key)</item>
         <item>MASQUE</item>
     </string-array>
     <string-array name="aether_protocol_values">

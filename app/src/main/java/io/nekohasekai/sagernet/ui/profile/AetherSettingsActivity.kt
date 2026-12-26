@@ -29,7 +29,6 @@ class AetherSettingsActivity : BindingSettingsActivity<Aether>() {
         pbm.text("serverPubkey")
         pbm.text("psiphonMode")
         pbm.text("psiphonRegion")
-        pbm.bool("udpOverWarp")
         pbm.text("obfsMode")
         pbm.text("scanMode")
         pbm.int("localPort")

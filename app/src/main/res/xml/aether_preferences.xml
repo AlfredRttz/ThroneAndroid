@@ -42,11 +42,6 @@
             app:key="psiphonRegion"
             app:title="Psiphon exit region (optional, e.g. NL, SE, DE — blank = All)"
             app:useSimpleSummaryProvider="true" />
-        <SwitchPreference
-            app:defaultValue="true"
-            app:key="udpOverWarp"
-            app:summary="Route UDP (Telegram calls, VoIP, games, QUIC) over WARP WireGuard in WG+Psiphon mode"
-            app:title="UDP via WARP (Calls / Games)" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Advanced">

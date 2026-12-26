@@ -19,7 +19,6 @@ class Aether : Outbound("aether") {
     @JvmField var psiphonMode: String = "chain"    // "chain", "only", "off"
     @JvmField var psiphonRegion: String = ""       // empty = All Regions (AUTO), or ISO code like "SE", "NL", "DE"
     @JvmField var obfsMode: String = "auto"        // "auto", "full", "mimic-quic", "off"
-    @JvmField var udpOverWarp: Boolean = true      // route UDP (Telegram calls/games/QUIC) via WARP in chain mode
     @JvmField var localPort: Int = 10808
 
     override fun parseFromJson(obj: JsonObject): Boolean {
@@ -31,7 +30,6 @@ class Aether : Outbound("aether") {
         if (obj.contains("psiphon_mode")) psiphonMode = obj.string("psiphon_mode").ifEmpty { "chain" }
         if (obj.contains("psiphon_region")) psiphonRegion = obj.string("psiphon_region").trim().uppercase()
         if (obj.contains("obfs_mode")) obfsMode = obj.string("obfs_mode").ifEmpty { "auto" }
-        if (obj.contains("udp_over_warp")) udpOverWarp = obj.bool("udp_over_warp")
         if (obj.contains("local_port")) localPort = obj.int("local_port").takeIf { it in 1024..65535 } ?: 10808
         return true
     }
@@ -46,7 +44,6 @@ class Aether : Outbound("aether") {
         obj["psiphon_mode"] = psiphonMode.ifEmpty { "chain" }
         if (psiphonRegion.isNotBlank()) obj["psiphon_region"] = psiphonRegion.trim().uppercase()
         obj["obfs_mode"] = obfsMode.ifEmpty { "auto" }
-        obj["udp_over_warp"] = udpOverWarp
         obj["local_port"] = localPort.takeIf { it in 1024..65535 } ?: 10808
         return obj
     }

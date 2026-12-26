@@ -175,7 +175,7 @@ class AetherService : Service() {
             }
             val entriesFile = if (psiphon != "off") ensurePsiphonEntries(ctx, workDir) else null
 
-            // AlfredCore v0.9.0 CLI (dual-stack TCP+UDP, AlfredProto v1 TCP, Happy Eyeballs, anti-DPI decoys).
+            // AlfredCore v0.9.1 CLI (high-BDP 512KB/256KB TCP, batched WG, dual-stack UDP/TCP, automatic UDP-over-WARP).
             val dialsPsiphon = psiphon == "chain"
             val ownPort = if (dialsPsiphon) {
                 if (port >= 65535) port - 1 else port + 1
@@ -189,6 +189,9 @@ class AetherService : Service() {
             )
             if (psiphon != "only") {
                 val cleanProto = protocol.ifEmpty { "wg" }
+                if (cleanProto.equals("alfred", ignoreCase = true) && serverPubkey.isBlank()) {
+                    error("AlfredProto v1 requires your own VPS running alfredcore-server and its Server Public Key. For Cloudflare WARP, choose 'WireGuard Turbo (WARP)'.")
+                }
                 args.addAll(
                     listOf(
                         "--protocol", cleanProto,
