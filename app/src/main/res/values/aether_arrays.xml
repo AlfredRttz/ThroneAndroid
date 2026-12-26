@@ -13,11 +13,13 @@
 
     <string-array name="aether_psiphon_entries">
         <item>Inside the tunnel (WG + Psiphon)</item>
+        <item>WARP-in-WARP (Fast, full UDP, no Psiphon)</item>
         <item>Psiphon only</item>
         <item>Off (WARP only)</item>
     </string-array>
     <string-array name="aether_psiphon_values">
         <item>chain</item>
+        <item>wow</item>
         <item>only</item>
         <item>off</item>
     </string-array>
@@ -46,5 +48,14 @@
         <item>full</item>
         <item>mimic-quic</item>
         <item>off</item>
+    </string-array>
+
+    <string-array name="alfredcore_udp_mode_entries">
+        <item>WARP only (Fastest)</item>
+        <item>WARP-in-WARP (Non-Iran IP)</item>
+    </string-array>
+    <string-array name="alfredcore_udp_mode_values">
+        <item>off</item>
+        <item>wow</item>
     </string-array>
 </resources>

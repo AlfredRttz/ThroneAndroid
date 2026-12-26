@@ -256,7 +256,8 @@ class VpnService : BaseVpnService(),
         }
         // Prevent child-process cores (libalfredcore.so / libpsiphon-tunnel-core.so / libsnimirage.so) from looping back into our own TUN.
         if (!includePackage.hasNext() && (data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.Aether ||
-                data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.SniMirage)
+                data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.SniMirage ||
+                DataStore.alfredcoreUdpFallback)
         ) {
             try {
                 builder.addDisallowedApplication(packageName)

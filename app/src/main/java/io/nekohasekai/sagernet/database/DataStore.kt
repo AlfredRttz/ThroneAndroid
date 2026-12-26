@@ -427,6 +427,8 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var ntpServerPort by SettingsRegistry.NTP_SERVER_PORT
     var ntpInterval by SettingsRegistry.NTP_INTERVAL
     var ntpOutbound by SettingsRegistry.NTP_OUTBOUND
+    var alfredcoreUdpFallback by configurationStore.boolean("alfredcore_udp_fallback")
+    var alfredcoreUdpMode by configurationStore.string("alfredcore_udp_mode") { "off" }
 
     /** core_box_clash_api is on: a positive port. */
     val clashApiEnabled: Boolean get() = coreBoxClashApi > 0

@@ -16,7 +16,7 @@ class Aether : Outbound("aether") {
     @JvmField var protocol: String = "wg"          // "wg", "alfred", or "masque"
     @JvmField var serverPubkey: String = ""        // X25519 base64 server pubkey (only for protocol="alfred")
     @JvmField var scanMode: String = "turbo"       // "turbo", "balanced", "thorough", "verified"
-    @JvmField var psiphonMode: String = "chain"    // "chain", "only", "off"
+    @JvmField var psiphonMode: String = "chain"    // "chain", "wow", "only", "off"
     @JvmField var psiphonRegion: String = ""       // empty = All Regions (AUTO), or ISO code like "SE", "NL", "DE"
     @JvmField var obfsMode: String = "auto"        // "auto", "full", "mimic-quic", "off"
     @JvmField var localPort: Int = 10808
@@ -61,6 +61,7 @@ class Aether : Outbound("aether") {
 
     override fun displayType(): String = when (psiphonMode) {
         "only" -> "AlfredCore·Psiphon"
+        "wow" -> "AlfredCore·WARP×2"
         "chain" -> "AlfredCore·${protocol.uppercase()}+Psiphon"
         else -> "AlfredCore·${protocol.uppercase()}"
     }
@@ -68,7 +69,7 @@ class Aether : Outbound("aether") {
     override fun displayAddress(): String {
         val base = if (server.isNotBlank() && serverPort > 0) "$server:$serverPort" else "auto-scan ($scanMode)"
         val reg = psiphonRegion.trim().uppercase().ifEmpty { "ALL" }
-        return if (psiphonMode == "off") base else "$base · $reg"
+        return if (psiphonMode == "off" || psiphonMode == "wow") base else "$base · $reg"
     }
 
     override fun security(): SecurityInfo =

@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.bg.proto
 
 import io.nekohasekai.sagernet.aether.AetherService
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.outbound.types.Aether
 import io.nekohasekai.sagernet.outbound.types.SniMirage
@@ -42,13 +43,23 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     @Volatile
     private var selectorTraffic: Map<String, List<ProxyEntity>>? = null
 
+    private fun shouldUseAlfredCoreUdpSidecar(): Boolean {
+        if (!DataStore.alfredcoreUdpFallback) return false
+        val ob = profile.outbound
+        return ob !is Aether && ob !is SniMirage && ob.type != "direct"
+    }
+
     override fun buildConfig() {
         super.buildConfig()
         // Always route UDP (Telegram calls, VoIP, games, QUIC) over WARP WireGuard in WG+Psiphon mode.
-        (profile.outbound as? Aether)?.let { aether ->
-            if (aether.psiphonMode == "chain" && !aether.protocol.equals("alfred", ignoreCase = true) && config.ok && config.coreConfig.isNotBlank()) {
-                config = injectAlfredCoreUdpRoute(config, aether)
-            }
+        val aether = profile.outbound as? Aether
+        if (aether != null && aether.psiphonMode == "chain" && !aether.protocol.equals("alfred", ignoreCase = true) && config.ok && config.coreConfig.isNotBlank()) {
+            val port = aether.localPort.takeIf { it in 1024..65535 } ?: 10808
+            val ownPort = if (port >= 65535) port - 1 else port + 1
+            config = injectAlfredCoreUdpRoute(config, ownPort)
+        } else if (shouldUseAlfredCoreUdpSidecar() && config.ok && config.coreConfig.isNotBlank()) {
+            // Keep VLESS / Workers / Trojan for TCP while routing UDP via the auto-started AlfredCore WARP sidecar.
+            config = injectAlfredCoreUdpRoute(config, SIDECAR_UDP_PORT)
         }
         selectorTraffic = config.autoSelector?.let(::selectorTrafficMap)
         Logs.d(config.coreConfig)
@@ -57,13 +68,10 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     }
 
     /**
-     * In WG+Psiphon chain mode, Psiphon's SOCKS5 proxy is TCP-only (drops Telegram calls / VoIP / QUIC UDP).
-     * Route general UDP traffic directly through AlfredCore's own WARP WireGuard SOCKS5 port (TCP+UDP).
+     * Route general UDP traffic directly through AlfredCore's WARP WireGuard SOCKS5 port (TCP+UDP).
      */
-    private fun injectAlfredCoreUdpRoute(src: GeneratedConfig, aether: Aether): GeneratedConfig {
+    private fun injectAlfredCoreUdpRoute(src: GeneratedConfig, udpPort: Int): GeneratedConfig {
         return runCatching {
-            val port = aether.localPort.takeIf { it in 1024..65535 } ?: 10808
-            val ownPort = if (port >= 65535) port - 1 else port + 1
             val root = JSONObject(src.coreConfig)
             val outbounds = root.optJSONArray("outbounds") ?: return src
             outbounds.put(
@@ -71,7 +79,7 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
                     put("type", "socks")
                     put("tag", "alfredcore-udp")
                     put("server", "127.0.0.1")
-                    put("server_port", ownPort)
+                    put("server_port", udpPort)
                     put("version", "5")
                     put("network", "udp")
                 }
@@ -121,6 +129,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
         (profile.outbound as? Aether)?.let { aether ->
             AetherService.startForProfile(app, aether)
         }
+        if (shouldUseAlfredCoreUdpSidecar()) {
+            AetherService.startUdpSidecar(app, SIDECAR_UDP_PORT, DataStore.alfredcoreUdpMode)
+        }
         (profile.outbound as? SniMirage)?.let { sm ->
             SniMirageService.startForProfile(app, sm)
         }
@@ -144,7 +155,7 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
     override fun close() {
         var closeError: Throwable? = null
         try {
-            if (profile.outbound is Aether) {
+            if (profile.outbound is Aether || shouldUseAlfredCoreUdpSidecar()) {
                 AetherService.stopNow()
             }
             if (profile.outbound is SniMirage) {
@@ -193,5 +204,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
             }
         }
         closeError?.let { throw it }
+    }
+
+    companion object {
+        private const val SIDECAR_UDP_PORT = 10819
     }
 }
