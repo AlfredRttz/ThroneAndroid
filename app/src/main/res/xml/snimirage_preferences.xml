@@ -1,0 +1,28 @@
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <EditTextPreference
+        app:icon="@drawable/ic_social_emoji_symbols"
+        app:key="name"
+        app:title="@string/profile_name"
+        app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory app:title="SniMirage (Experimental TCP/TLS)">
+        <EditTextPreference
+            app:key="fakeSni"
+            app:title="Fake decoy SNI hostname"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="decoyTtl"
+            app:title="Decoy IP_TTL (1–32, tuned per operator, default 6)"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="localPort"
+            app:title="Local SOCKS5 port"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:key="show_logs"
+            app:summary="Display and copy the latest SniMirage process log"
+            app:title="View / Copy Logs" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

@@ -4,6 +4,8 @@ import io.nekohasekai.sagernet.aether.AetherService
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.outbound.types.Aether
+import io.nekohasekai.sagernet.outbound.types.SniMirage
+import io.nekohasekai.sagernet.sni.SniMirageService
 import io.nekohasekai.sagernet.bg.ServiceNotification
 import io.nekohasekai.sagernet.bg.VpnAuthRuntime
 import io.nekohasekai.sagernet.bg.XrayGeoAssets
@@ -119,6 +121,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
         (profile.outbound as? Aether)?.let { aether ->
             AetherService.startForProfile(app, aether)
         }
+        (profile.outbound as? SniMirage)?.let { sm ->
+            SniMirageService.startForProfile(app, sm)
+        }
         AutoSelectorRuntime.beforeStart(this)
         super.init()
     }
@@ -141,6 +146,9 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
         try {
             if (profile.outbound is Aether) {
                 AetherService.stopNow()
+            }
+            if (profile.outbound is SniMirage) {
+                SniMirageService.stopNow()
             }
         } catch (error: Throwable) {
             closeError = error

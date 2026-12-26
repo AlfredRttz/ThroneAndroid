@@ -335,6 +335,9 @@
         <activity
             android:name="io.nekohasekai.sagernet.ui.profile.AetherSettingsActivity"
             android:configChanges="uiMode" />
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.profile.SniMirageSettingsActivity"
+            android:configChanges="uiMode" />
         <service
             android:name="io.nekohasekai.sagernet.aether.AetherService"
             android:exported="false"

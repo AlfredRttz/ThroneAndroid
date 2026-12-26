@@ -46,6 +46,25 @@ jobs:
             echo "SIGNING_KEY_PASSWORD=thronepass" >> "$GITHUB_ENV"
           fi
 
+      - name: Setup Android NDK (for standalone libsnimirage.so)
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+
+      - name: Compile standalone libsnimirage.so (all 3 ABIs, ~12 KB each)
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a app/src/main/jniLibs/x86_64
+          "$TC/aarch64-linux-android24-clang" -O2 -Wall -Wextra -Werror -pthread -fPIE -pie native/snimirage/snimirage.c -o app/src/main/jniLibs/arm64-v8a/libsnimirage.so
+          "$TC/armv7a-linux-androideabi24-clang" -O2 -Wall -Wextra -Werror -pthread -fPIE -pie native/snimirage/snimirage.c -o app/src/main/jniLibs/armeabi-v7a/libsnimirage.so
+          "$TC/x86_64-linux-android24-clang" -O2 -Wall -Wextra -Werror -pthread -fPIE -pie native/snimirage/snimirage.c -o app/src/main/jniLibs/x86_64/libsnimirage.so
+          "$TC/llvm-strip" --strip-unneeded app/src/main/jniLibs/*/libsnimirage.so
+          ls -lh app/src/main/jniLibs/*/libsnimirage.so
+
       - name: Build Signed Release APK
         uses: ./.github/actions/android-build
         with:

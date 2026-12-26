@@ -92,6 +92,9 @@
                             android:id="@+id/action_new_aether"
                             android:title="AlfredCore (WG Turbo + Psiphon)" />
                         <item
+                            android:id="@+id/action_new_snimirage"
+                            android:title="SniMirage (Experimental TLS)" />
+                        <item
                             android:id="@+id/action_new_dnstt"
                             android:title="@string/action_dnstt" />
                         <item

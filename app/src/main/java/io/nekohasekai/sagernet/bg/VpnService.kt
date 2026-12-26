@@ -254,8 +254,10 @@ class VpnService : BaseVpnService(),
                 }
             }
         }
-        // Prevent child-process cores (libalfredcore.so / libpsiphon-tunnel-core.so) from looping back into our own TUN.
-        if (!includePackage.hasNext() && data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.Aether) {
+        // Prevent child-process cores (libalfredcore.so / libpsiphon-tunnel-core.so / libsnimirage.so) from looping back into our own TUN.
+        if (!includePackage.hasNext() && (data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.Aether ||
+                data.proxy?.profile?.outbound is io.nekohasekai.sagernet.outbound.types.SniMirage)
+        ) {
             try {
                 builder.addDisallowedApplication(packageName)
             } catch (_: PackageManager.NameNotFoundException) {

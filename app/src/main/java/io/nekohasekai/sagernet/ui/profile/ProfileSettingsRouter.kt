@@ -28,6 +28,7 @@ fun settingsActivityFor(type: String): Class<out ProfileSettingsActivity<*>> =
         "dnstt" -> DnsttSettingsActivity::class.java
         "masterdns" -> MasterDnsSettingsActivity::class.java
         "aether" -> AetherSettingsActivity::class.java
+        "snimirage" -> SniMirageSettingsActivity::class.java
         "direct" -> DirectSettingsActivity::class.java
         "masque" -> MasqueSettingsActivity::class.java
         "masque-client" -> MasqueClientSettingsActivity::class.java
